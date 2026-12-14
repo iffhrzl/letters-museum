@@ -18,8 +18,8 @@ h1 .the{font-size:.45em}h1 .of{font-size:.55em}
 .ticket span{display:block;font-size:.75rem;letter-spacing:.3em;text-transform:uppercase}
 .ticket strong{font:400 2rem Script,cursive}
 .ticket:hover{filter:brightness(1.07)}
-nav{position:fixed;inset:0 0 auto;z-index:2;display:flex;justify-content:center;gap:clamp(12px,3vw,28px);padding:12px 8px;background:#1d0b09;border-bottom:1px solid var(--gold);font-style:italic;font-size:clamp(.75rem,3.4vw,1rem);white-space:nowrap}
-nav a{color:var(--cream);text-decoration:none}nav a:hover{color:var(--gold);text-decoration:underline}
+body>nav{position:fixed;inset:0 0 auto;z-index:2;display:flex;justify-content:center;gap:clamp(12px,3vw,28px);padding:12px 8px;background:#1d0b09;border-bottom:1px solid var(--gold);font-style:italic;font-size:clamp(.75rem,3.4vw,1rem);white-space:nowrap}
+body>nav a{color:var(--cream);text-decoration:none}body>nav a:hover{color:var(--gold);text-decoration:underline}
 .room{overflow:clip}
 .heading{padding:0 16px}
 h2{font:400 clamp(2.4rem,8vw,4.5rem)/1.2 Script,cursive;margin:8px 0}
@@ -42,7 +42,7 @@ label{display:block;margin-bottom:6px}
 input,#save{font:inherit;padding:10px 18px;border:1px solid var(--gold);margin:4px}
 input{background:var(--cream);color:#2c1608}
 #save{background:var(--gold);color:#2c1608;cursor:pointer}
-footer{margin-top:32px;font:2rem Script,cursive}
+
 dialog{width:min(520px,92vw);background:#f1e6cc;color:#2c1608;border:3px double #8a6a2f;padding:24px 28px;text-align:center}
 dialog::backdrop{background:#0d0504cc}
 dialog form{text-align:right;margin:-12px -16px 4px 0}
@@ -51,3 +51,11 @@ dialog form{text-align:right;margin:-12px -16px 4px 0}
 dialog h3{font:400 2.6rem/1.2 Script,cursive;margin:20px 0 0}
 .meta{font-style:italic;margin:4px 0}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.shop{padding-bottom:0}
+.shop>h2{margin-top:auto}
+footer{align-self:stretch;margin:auto -20px 0}
+.thanks{font:2rem Script,cursive;margin:24px 0}
+.credits{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 28px;padding:18px 24px;background:#1d0b09;border-top:1px solid var(--gold);font-size:1rem}
+.credits nav{display:flex;flex-wrap:wrap;gap:8px 20px}
+.credits a{color:var(--gold)}
+@media(max-width:600px){.credits{flex-direction:column;align-items:center}}
