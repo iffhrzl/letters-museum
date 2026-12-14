@@ -33,7 +33,7 @@ function open(x, n) {
 for (const room of window.ROOMS) {
   const link = el("a", "", room.name);
   link.href = "#" + room.id;
-  $("nav").append(link);
+  $("body > nav").append(link);
 
   const section = el("section", "room screen");
   section.id = room.id;
