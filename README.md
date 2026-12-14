@@ -1,6 +1,6 @@
 # The Museum of My Year
 
-A one-page gallery of 2026: three rooms, nine exhibits and a gift shop.
+A one-page gallery of 2026. Scroll up and down between rooms, and sideways through each one.
 
 ## Make it yours
 1. Put photos in `photos/`.
