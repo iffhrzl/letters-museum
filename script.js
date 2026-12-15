@@ -298,18 +298,18 @@ $("#tear").onclick = async () => {
   const H = top + lines.length * LH + 300;
   const c = el("canvas"); c.width = W; c.height = H;
   const g = c.getContext("2d");
-  g.fillStyle = "#f4ead2"; g.fillRect(0, 0, W, H);
-  g.strokeStyle = "#b99a5a"; g.lineWidth = 3; g.strokeRect(36, 36, W - 72, H - 72);
-  g.textAlign = "center"; g.fillStyle = "#6b1f26";
+  g.fillStyle = "#fffaf1"; g.fillRect(0, 0, W, H);
+  g.strokeStyle = "#c9808a"; g.lineWidth = 3; g.strokeRect(36, 36, W - 72, H - 72);
+  g.textAlign = "center"; g.fillStyle = "#8e3f4f";
   g.font = "26px Garamond"; g.fillText("THE MUSEUM OF", W / 2, 120);
   g.font = "84px Script"; g.fillText("Love Letters", W / 2, 215);
-  g.textAlign = "left"; g.fillStyle = "#2b1b12"; g.font = "34px Typer";
+  g.textAlign = "left"; g.fillStyle = "#2d2a36"; g.font = "34px Typer";
   lines.forEach((l, i) => g.fillText(l, 90, top + i * LH));
   const date = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-  g.font = "26px Garamond"; g.fillStyle = "#6b1f26"; g.fillText("Written in the Writing Room · " + date, 90, H - 90);
+  g.font = "26px Garamond"; g.fillStyle = "#8e3f4f"; g.fillText("Written in the Writing Room · " + date, 90, H - 90);
   // A small stamp.
   g.save(); g.translate(W - 190, H - 200); g.rotate(-0.2);
-  g.strokeStyle = "#8f1d2c"; g.fillStyle = "#8f1d2c"; g.lineWidth = 5;
+  g.strokeStyle = "#9c4a58"; g.fillStyle = "#9c4a58"; g.lineWidth = 5;
   g.beginPath(); g.arc(0, 0, 72, 0, 7); g.stroke();
   g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 62, 0, 7); g.stroke();
   g.textAlign = "center"; g.font = "20px Garamond";
