@@ -3,24 +3,33 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Museum of My Year, 2026</title>
+<title>The Museum of Love Letters</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="entrance screen">
   <p class="kicker">Iffah Rezali presents</p>
-  <h1><span class="the">The</span> Museum <span class="of">of my year</span></h1>
-  <p class="est">Est. January 2026 &middot; Closing 31 December</p>
-  <a class="ticket" href="#food"><span>Admit One</span><strong>Enter the museum</strong></a>
+  <h1><span class="the">The Museum of</span> Love Letters</h1>
+  <p class="est">Admission free &middot; Please speak softly</p>
+  <a class="ticket" href="#stayed"><span>Admit One</span><strong>Enter the museum</strong></a>
 </header>
 <nav aria-label="Rooms"></nav>
 <main></main>
-<section class="shop screen" id="shop">
-  <h2>The Gift Shop</h2>
-  <p>Before you go, take a ticket stub home.</p>
-  <label for="visitor">Your name</label>
-  <input id="visitor" maxlength="24" autocomplete="name">
-  <button id="save" type="button">Save my stub</button>
+<section class="write screen" id="write">
+  <p class="numeral">The final room</p>
+  <h2>The Writing Room</h2>
+  <p class="note">Take a seat. Write to someone, then tear the page off and keep it.</p>
+  <div class="machine">
+    <div class="paper-wrap"><div class="paper" role="textbox" aria-multiline="true" aria-label="Your letter. Start typing." tabindex="0"><div class="sheet"></div></div></div>
+    <div class="roller" aria-hidden="true"></div>
+    <div class="deck" aria-hidden="true"></div>
+  </div>
+  <div class="actions">
+    <button type="button" class="btn" id="begin">Give me a beginning</button>
+    <button type="button" class="btn" id="sound" aria-pressed="true">Sound: on</button>
+    <button type="button" class="btn main" id="tear">Tear off &amp; keep</button>
+    <button type="button" class="btn" id="fresh">New page</button>
+  </div>
   <p id="status" role="status"></p>
   <footer>
     <p class="thanks">Thank you for visiting.</p>
@@ -38,10 +47,12 @@
 
 <dialog aria-labelledby="d-title">
   <form method="dialog"><button class="close" aria-label="Close">&times;</button></form>
-  <div class="frame"><div class="art" id="d-art"></div></div>
+  <span class="wax" aria-hidden="true"></span>
   <h3 id="d-title"></h3>
   <p class="meta" id="d-meta"></p>
-  <p class="story" id="d-story"></p>
+  <img id="d-img" alt="" hidden>
+  <p class="letter" id="d-text" aria-hidden="true"></p>
+  <p class="sr" id="d-sr"></p>
 </dialog>
 
 <script src="exhibits.js"></script>
