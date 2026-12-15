@@ -12,4 +12,4 @@ Nothing typed in the Writing Room is stored or sent anywhere. It stays in the vi
 ## Publish
 On GitHub: Settings → Pages → Deploy from a branch → `main`, `/ (root)`.
 
-Fonts: Pinyon Script, Cormorant Garamond and Special Elite (see `fonts/` for licences).
+Fonts: Instrument Sans, Pinyon Script and Special Elite (see `fonts/` for licences).
