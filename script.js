@@ -5,8 +5,41 @@ const el = (tag, cls, text) => {
   if (text) n.textContent = text;
   return n;
 };
-const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const dialog = $("dialog");
+
+/* ---------- Choices ---------- */
+const PAPERS = [
+  { id: "cream", name: "Cream", base: "#fffaf1" },
+  { id: "white", name: "White", base: "#ffffff" },
+  { id: "blush", name: "Blush", base: "#fbe6e8" },
+  { id: "aged", name: "Aged", base: "#f4e6c6", edge: "#dcc38e" },
+  { id: "lined", name: "Lined", base: "#fffaf1", rule: "#e3b5bb" }
+];
+const FONTS = [
+  { id: "typer", name: "Typewriter", fam: "Typer", css: 'Typer, "Courier New", monospace', scale: 1 },
+  { id: "cprime", name: "Classic typewriter", fam: "Cprime", css: 'Cprime, "Courier New", monospace', scale: 1.03 },
+  { id: "hand", name: "Handwriting", fam: "Hand", css: "Hand, cursive", scale: 1.5 },
+  { id: "script", name: "Calligraphy", fam: "Script", css: "Script, cursive", scale: 1.65 },
+  { id: "sans", name: "Clean sans", fam: "Sans", css: "Sans, system-ui, sans-serif", scale: 0.95 }
+];
+const INKS = [
+  { id: "ink", name: "Ink", c: "#2d2a36" },
+  { id: "rose", name: "Rose", c: "#8e3f4f" },
+  { id: "blue", name: "Blue", c: "#2b4a8c" },
+  { id: "sepia", name: "Sepia", c: "#6b4a2f" },
+  { id: "green", name: "Green", c: "#2f5d4a" }
+];
+const SPACES = [
+  { n: 0, name: "None" },
+  { n: 1, name: "1 line" },
+  { n: 2, name: "2 lines" }
+];
+const PROMPTS = [
+  "Dear you,",
+  "I never told you that",
+  "Thank you for",
+  "If I could write you one more line,",
+  "To the person I was last year,"
+];
 
 /* ---------- Sound (made in the browser, no audio files) ---------- */
 let audio = null, soundOn = true;
@@ -43,165 +76,43 @@ function bell() {
   });
 }
 
-/* ---------- Reading a letter ---------- */
-let typing = null;
-const stopTyping = () => { clearInterval(typing); typing = null; };
-
-function openLetter(x) {
-  stopTyping();
-  $("#d-title").textContent = x.title;
-  $("#d-meta").textContent = x.date || "";
-  $("#d-sr").textContent = x.text;
-  const img = $("#d-img"), out = $("#d-text");
-  img.hidden = !x.image;
-  if (x.image) { img.src = x.image; img.alt = x.title + ", a handwritten letter"; }
-  out.textContent = "";
-  out.hidden = !!x.image;
-  dialog.showModal();
-  if (x.image) return;
-  if (reduced) { out.textContent = x.text; return; }
-  let i = 0;
-  typing = setInterval(() => {
-    out.textContent = x.text.slice(0, ++i);
-    if (i >= x.text.length) stopTyping();
-  }, 28);
-  out.onclick = () => { stopTyping(); out.textContent = x.text; };
-}
-dialog.addEventListener("close", stopTyping);
-dialog.addEventListener("keydown", e => { if (e.key === "Escape") dialog.close(); });
-dialog.addEventListener("click", e => { if (e.target === dialog) dialog.close(); });
-
-/* ---------- The galleries ---------- */
-for (const room of window.ROOMS) {
-  const link = el("a", "", room.short);
-  link.href = "#" + room.id;
-  $("body > nav").append(link);
-
-  const section = el("section", "room screen");
-  section.id = room.id;
-  const heading = el("div", "heading");
-  heading.append(el("p", "numeral", "Room " + room.numeral), el("h2", "", room.name), el("p", "note", room.note));
-
-  const view = el("div", "view"), track = el("div", "track");
-  const originals = room.exhibits.map(x => {
-    const button = el("button", "exhibit");
-    button.type = "button";
-    const frame = el("span", "frame"), art = el("span", "art");
-    if (x.image) { art.style.backgroundImage = `url("${x.image}")`; art.setAttribute("role", "img"); art.setAttribute("aria-label", x.title); }
-    else {
-      art.classList.add("letter-preview");
-      art.append(el("span", "snip", x.text));
-    }
-    frame.append(art);
-    const plaque = el("span", "plaque");
-    plaque.append(el("strong", "", x.title), el("small", "", x.date || ""));
-    button.append(frame, plaque);
-    button.onclick = () => openLetter(x);
-    track.append(button);
-    return button;
-  });
-  view.append(track);
-  section.append(heading, view, el("p", "hint", "Drag or swipe sideways · scroll down for more"));
-  $("main").append(section);
-  setUpRow(view, track, heading, originals, room);
-}
-const writeLink = el("a", "", "Write");
-writeLink.href = "#write";
-$("body > nav").append(writeLink);
-
-// An endless sideways row: copies are added and the offset wraps around.
-function setUpRow(view, track, heading, originals, room) {
-  let offset = 0, loop = 0, startX = null, lastX = 0, dragged = false;
-
-  const draw = () => {
-    if (!loop) return;
-    offset = ((offset % loop) + loop) % loop;
-    track.style.transform = `translateX(${-offset}px)`;
-    // The title sways with the row but never leaves the screen.
-    const sway = Math.sin(offset / loop * 2 * Math.PI) * Math.min(80, innerWidth * 0.06);
-    heading.style.transform = `translateX(${-sway}px)`;
-  };
-  const move = d => { offset += d; draw(); };
-
-  const fill = () => {
-    track.querySelectorAll(".copy").forEach(n => n.remove());
-    loop = originals.reduce((w, n) => w + n.offsetWidth, 0);
-    const copies = Math.ceil(view.clientWidth / loop) + 1;
-    for (let c = 0; c < copies; c++) originals.forEach((node, i) => {
-      const copy = node.cloneNode(true);
-      copy.classList.add("copy");
-      copy.tabIndex = -1;
-      copy.setAttribute("aria-hidden", "true");
-      copy.onclick = () => openLetter(room.exhibits[i]);
-      track.append(copy);
-    });
-    draw();
-  };
-
-  view.addEventListener("pointerdown", e => { startX = lastX = e.clientX; dragged = false; });
-  view.addEventListener("pointermove", e => {
-    if (startX === null) return;
-    if (!dragged && Math.abs(e.clientX - startX) > 6) { dragged = true; view.setPointerCapture(e.pointerId); }
-    if (dragged) move(lastX - e.clientX);
-    lastX = e.clientX;
-  });
-  const end = () => { startX = null; };
-  view.addEventListener("pointerup", end);
-  view.addEventListener("pointercancel", end);
-  view.addEventListener("click", e => { if (dragged) { e.stopPropagation(); dragged = false; } }, true);
-
-  view.parentElement.addEventListener("wheel", e => {
-    const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
-    if (Math.abs(dx) > Math.abs(e.shiftKey ? 0 : e.deltaY)) { e.preventDefault(); move(dx); }
-  }, { passive: false });
-
-  originals.forEach(node => node.addEventListener("focus", () => {
-    if (!node.matches(":focus-visible")) return;
-    offset = node.offsetLeft - (view.clientWidth - node.offsetWidth) / 2;
-    draw();
-  }));
-  view.addEventListener("keydown", e => {
-    if (e.key === "ArrowRight") { e.preventDefault(); move(160); }
-    if (e.key === "ArrowLeft") { e.preventDefault(); move(-160); }
-  });
-
-  new ResizeObserver(fill).observe(view);
-}
-
 /* ---------- The Writing Room ---------- */
-const COLS = 30, MAX = 700;
-const paper = $(".paper"), sheet = $(".sheet"), status = $("#status");
-let text = "", active = false, bellRung = false;
+const MAX = 1000;
+const paper = $(".paper"), wrap = $(".paper-wrap"), sheet = $(".sheet"), status = $("#status");
+let text = "", active = false, lastHeight = 0, lastPointer = 0;
+let paperI = 0, fontI = 0, inkI = 0, gap = 0;
 const keyEls = {};
-
-function wrap(t) {
-  const lines = [];
-  for (const para of t.split("\n")) {
-    let line = "";
-    for (let word of para.split(" ")) {
-      while (word.length > COLS) { if (line) { lines.push(line); line = ""; } lines.push(word.slice(0, COLS)); word = word.slice(COLS); }
-      if (!line) line = word;
-      else if (line.length + 1 + word.length > COLS) { lines.push(line); line = word; }
-      else line += " " + word;
-    }
-    lines.push(line);
-  }
-  return lines;
-}
+const lineHeight = () => parseFloat(getComputedStyle(paper).getPropertyValue("--lh")) || 30;
+const visibleLines = () => parseInt(getComputedStyle(paper).getPropertyValue("--lines")) || 8;
 
 function render() {
-  const lines = wrap(text);
   sheet.replaceChildren();
-  if (!text) sheet.append(el("div", "ln ghost", "Start typing…"));
-  lines.forEach((l, i) => {
-    if (!text) return;
-    const d = el("div", "ln", l);
-    if (i === lines.length - 1) d.append(el("span", "caret"));
-    sheet.append(d);
-  });
-  const vis = parseInt(getComputedStyle(paper).getPropertyValue("--lines")) || 8;
-  sheet.style.setProperty("--off", Math.max(0, lines.length - vis));
+  if (!text) sheet.append(el("div", "para ghost", "Start typing…"));
+  else {
+    const paras = text.split("\n");
+    paras.forEach((p, i) => {
+      const d = el("div", "para", p);
+      if (i === paras.length - 1) d.append(el("span", "caret"));
+      sheet.append(d);
+    });
+  }
+  const h = sheet.offsetHeight, lh = lineHeight();
+  sheet.style.setProperty("--off", Math.max(0, Math.ceil((h - visibleLines() * lh) / lh - 0.01)));
   $("#begin").disabled = text.length > 0;
+  return h;
+}
+
+function applyStyle() {
+  const p = PAPERS[paperI], f = FONTS[fontI], k = INKS[inkI];
+  wrap.style.background = p.edge ? `radial-gradient(ellipse at 50% 50%, ${p.base} 50%, ${p.edge} 100%)` : p.base;
+  paper.style.setProperty("--rule", p.rule || "transparent");
+  paper.classList.toggle("lined", !!p.rule);
+  paper.style.fontFamily = f.css;
+  paper.style.setProperty("--fs", f.scale);
+  paper.style.color = k.c;
+  sheet.style.setProperty("--gap", gap);
+  document.fonts.load(`20px ${f.fam}`).then(() => { lastHeight = render(); });
+  lastHeight = render();
 }
 
 function flash(k) {
@@ -214,7 +125,6 @@ function flash(k) {
 function press(k, fromScreen) {
   status.textContent = "";
   flash(k);
-  const before = wrap(text);
   if (k === "Backspace") {
     if (!text) return;
     text = text.slice(0, -1); clack(false);
@@ -227,14 +137,13 @@ function press(k, fromScreen) {
       text += c; clack(k === " ");
     }
   }
-  render();
-  const after = wrap(text);
-  if (after.length !== before.length) bellRung = false;
-  if (k !== "Backspace" && !bellRung && after[after.length - 1].length >= COLS - 4) { bellRung = true; setTimeout(bell, 60); }
+  const h = render();
+  // The bell rings when typing makes the line wrap, like reaching the margin.
+  if (k !== "Backspace" && k !== "Enter" && h > lastHeight) setTimeout(bell, 60);
+  lastHeight = h;
 }
 
 // On-screen keys, for phones and tablets.
-const rows = ["qwertyuiop", "asdfghjkl", "zxcvbnm,."];
 const deck = $(".deck");
 const makeKey = (k, label, cls) => {
   const b = el("button", "key " + (cls || ""), label);
@@ -243,22 +152,23 @@ const makeKey = (k, label, cls) => {
   keyEls[k] = b;
   return b;
 };
-rows.forEach(r => {
+["qwertyuiop", "asdfghjkl", "zxcvbnm,."].forEach(r => {
   const row = el("div", "krow");
   [...r].forEach(ch => row.append(makeKey(ch, ch.toUpperCase())));
   deck.append(row);
 });
-const last = el("div", "krow");
-last.append(makeKey("Backspace", "⌫", "pill"), makeKey(" ", "space", "space"), makeKey("Enter", "return", "pill"));
-deck.append(last);
+const bottom = el("div", "krow");
+bottom.append(makeKey("Backspace", "⌫", "pill"), makeKey(" ", "space", "space"), makeKey("Enter", "return", "pill"));
+deck.append(bottom);
 
 new IntersectionObserver(([e]) => { active = e.isIntersecting; }, { threshold: 0.3 }).observe($("#write"));
+document.addEventListener("pointerdown", () => { lastPointer = performance.now(); }, true);
 
 document.addEventListener("keydown", e => {
-  if (dialog.open || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (!(active || document.activeElement === paper)) return;
-  // Leave the Writing Room's own buttons alone; drop focus from anything else (such as a letter just read).
-  if (e.target.closest("#write button, #write a, input, textarea")) return;
+  // Leave the page's own controls alone; drop focus from anything else.
+  if (e.target.closest("#write button, #write a, #write select, input, textarea")) return;
   if (document.activeElement !== document.body && document.activeElement !== paper) document.activeElement.blur();
   if (e.key === "Backspace" || e.key === "Enter" || e.key.length === 1) {
     e.preventDefault();
@@ -266,48 +176,115 @@ document.addEventListener("keydown", e => {
   }
 });
 
+/* ---------- Controls ---------- */
+// After picking with a mouse or finger, give the keyboard back to the typewriter.
+const releaseFocus = el => { if (performance.now() - lastPointer < 1500) el.blur(); };
+
+const paperSel = $("#paper-type"), fontSel = $("#font-type");
+PAPERS.forEach((p, i) => paperSel.append(new Option(p.name, i)));
+FONTS.forEach((f, i) => fontSel.append(new Option(f.name, i)));
+paperSel.onchange = () => { paperI = +paperSel.value; applyStyle(); releaseFocus(paperSel); };
+fontSel.onchange = () => { fontI = +fontSel.value; applyStyle(); releaseFocus(fontSel); };
+
+function pick(group, i) {
+  [...group.children].forEach((b, j) => b.setAttribute("aria-pressed", i === j));
+}
+INKS.forEach((k, i) => {
+  const b = el("button", "swatch");
+  b.type = "button"; b.style.background = k.c; b.setAttribute("aria-label", k.name);
+  b.title = k.name;
+  b.onclick = () => { inkI = i; pick($("#inks"), i); applyStyle(); releaseFocus(b); };
+  $("#inks").append(b);
+});
+SPACES.forEach((s, i) => {
+  const b = el("button", "segbtn", s.name);
+  b.type = "button";
+  b.onclick = () => { gap = s.n; pick($("#spaces"), i); applyStyle(); releaseFocus(b); };
+  $("#spaces").append(b);
+});
+pick($("#inks"), 0); pick($("#spaces"), 0);
+
 let beginIndex = 0;
-$("#begin").onclick = () => {
-  text = window.PROMPTS[beginIndex++ % window.PROMPTS.length];
+$("#begin").onclick = e => {
+  text = PROMPTS[beginIndex++ % PROMPTS.length];
   if (/\w$/.test(text)) text += " ";
-  clack(true); render();
+  clack(true); lastHeight = render(); releaseFocus(e.target);
 };
 
 $("#sound").onclick = e => {
   soundOn = !soundOn;
   e.target.textContent = "Sound: " + (soundOn ? "on" : "off");
   e.target.setAttribute("aria-pressed", soundOn);
+  releaseFocus(e.target);
 };
 
 let sure = null;
-$("#fresh").onclick = e => {
+$("#clear").onclick = e => {
   if (text && !sure) {
     e.target.textContent = "Tap again to clear";
-    sure = setTimeout(() => { sure = null; e.target.textContent = "New page"; }, 3000);
+    sure = setTimeout(() => { sure = null; e.target.textContent = "Clear"; }, 3000);
     return;
   }
-  clearTimeout(sure); sure = null; e.target.textContent = "New page";
-  text = ""; bellRung = false; status.textContent = ""; render();
+  clearTimeout(sure); sure = null; e.target.textContent = "Clear";
+  text = ""; status.textContent = ""; lastHeight = render(); releaseFocus(e.target);
 };
 
-// Tear off: draw the page onto a canvas and download it.
-$("#tear").onclick = async () => {
+/* ---------- Tear off: draw the page onto a canvas and download it ---------- */
+$("#tear").onclick = async e => {
+  releaseFocus(e.target);
   if (!text.trim()) { status.textContent = "Write a few words first."; return; }
-  await Promise.all([document.fonts.load("34px Typer"), document.fonts.load("72px Script"), document.fonts.load("26px Sans")]);
-  const lines = wrap(text), LH = 52, W = 900, top = 300;
-  const H = top + lines.length * LH + 300;
-  const c = el("canvas"); c.width = W; c.height = H;
-  const g = c.getContext("2d");
-  g.fillStyle = "#fffaf1"; g.fillRect(0, 0, W, H);
+  const P = PAPERS[paperI], F = FONTS[fontI], K = INKS[inkI];
+  const W = 900, M = 90, textW = W - 2 * M;
+  const scale = textW / (sheet.clientWidth || 376);
+  const fontPx = parseFloat(getComputedStyle(paper).fontSize) * scale;
+  const LH = lineHeight() * scale;
+  await Promise.all([document.fonts.load(`${fontPx}px ${F.fam}`), document.fonts.load("84px Script"), document.fonts.load("26px Sans")]);
+
+  const c = el("canvas"); c.width = W; c.height = 10;
+  let g = c.getContext("2d");
+  g.font = `${fontPx}px ${F.css}`;
+  // Break the text into lines that fit the page, adding the chosen space between paragraphs.
+  const lines = [];
+  text.split("\n").forEach((para, pi, all) => {
+    let line = "";
+    for (let word of para.split(" ")) {
+      while (g.measureText(word).width > textW && word.length > 1) {
+        let n = word.length;
+        while (n > 1 && g.measureText(word.slice(0, n)).width > textW) n--;
+        if (line) { lines.push(line); line = ""; }
+        lines.push(word.slice(0, n)); word = word.slice(n);
+      }
+      const test = line ? line + " " + word : word;
+      if (line && g.measureText(test).width > textW) { lines.push(line); line = word; } else line = test;
+    }
+    lines.push(line);
+    if (pi < all.length - 1) for (let i = 0; i < gap; i++) lines.push("");
+  });
+
+  const top = 310, H = Math.round(top + lines.length * LH + 300);
+  c.height = H; g = c.getContext("2d");
+  if (P.edge) {
+    const grad = g.createRadialGradient(W / 2, H / 2, H * 0.2, W / 2, H / 2, H * 0.75);
+    grad.addColorStop(0, P.base); grad.addColorStop(1, P.edge);
+    g.fillStyle = grad;
+  } else g.fillStyle = P.base;
+  g.fillRect(0, 0, W, H);
+  if (P.rule) {
+    g.strokeStyle = P.rule; g.lineWidth = 2;
+    for (let i = -1; ; i++) {
+      const y = top + i * LH + LH * 0.3;
+      if (y > H - 170) break;
+      g.beginPath(); g.moveTo(M - 20, y); g.lineTo(W - M + 20, y); g.stroke();
+    }
+  }
   g.strokeStyle = "#c9808a"; g.lineWidth = 3; g.strokeRect(36, 36, W - 72, H - 72);
   g.textAlign = "center"; g.fillStyle = "#8e3f4f";
   g.font = "26px Sans"; g.fillText("THE MUSEUM OF", W / 2, 120);
   g.font = "84px Script"; g.fillText("Love Letters", W / 2, 215);
-  g.textAlign = "left"; g.fillStyle = "#2d2a36"; g.font = "34px Typer";
-  lines.forEach((l, i) => g.fillText(l, 90, top + i * LH));
+  g.textAlign = "left"; g.fillStyle = K.c; g.font = `${fontPx}px ${F.css}`;
+  lines.forEach((l, i) => g.fillText(l, M, top + i * LH));
   const date = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-  g.font = "26px Sans"; g.fillStyle = "#8e3f4f"; g.fillText("Written in the Writing Room · " + date, 90, H - 90);
-  // A small stamp.
+  g.font = "26px Sans"; g.fillStyle = "#8e3f4f"; g.fillText("Written in the Writing Room · " + date, M, H - 90);
   g.save(); g.translate(W - 190, H - 200); g.rotate(-0.2);
   g.strokeStyle = "#9c4a58"; g.fillStyle = "#9c4a58"; g.lineWidth = 5;
   g.beginPath(); g.arc(0, 0, 72, 0, 7); g.stroke();
@@ -322,4 +299,4 @@ $("#tear").onclick = async () => {
   status.textContent = "Your letter has been torn off and saved.";
 };
 
-render();
+applyStyle();

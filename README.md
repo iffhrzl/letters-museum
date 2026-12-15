@@ -1,15 +1,14 @@
 # The Museum of Love Letters
 
-A one-page museum of letters. Scroll up and down between rooms, and sideways through each one. In the last room, visitors write their own letter on a typewriter and tear it off to keep.
+A typewriter you can write on. Visitors pick the paper, font, ink colour and paragraph spacing, write a letter, and tear it off to keep as an image.
 
-## Make it yours
-1. Edit `exhibits.js`: rooms, titles, letters and the writing prompts.
-2. For a handwritten letter, put a scan in `letters/` and set `image: "letters/your-file.jpg"`.
-3. Letters marked "Sample letter" are placeholders. Replace them before sharing.
+Nothing typed is stored or sent anywhere. It stays in the visitor's browser.
 
-Nothing typed in the Writing Room is stored or sent anywhere. It stays in the visitor's browser.
+## Edit
+- Writing prompts for "Give me a beginning": the `PROMPTS` list at the top of `script.js`.
+- Papers, fonts, ink colours: the `PAPERS`, `FONTS` and `INKS` lists in `script.js`.
 
 ## Publish
 On GitHub: Settings → Pages → Deploy from a branch → `main`, `/ (root)`.
 
-Fonts: Instrument Sans, Pinyon Script and Special Elite (see `fonts/` for licences).
+Fonts: Instrument Sans, Pinyon Script, Special Elite, Courier Prime and Caveat (see `fonts/` for licences).
