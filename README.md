@@ -2,7 +2,13 @@
 
 A typewriter you can write on. Visitors pick the paper, font, ink colour and paragraph spacing, write a letter, and tear it off to keep as an image.
 
-Nothing typed is stored or sent anywhere. It stays in the visitor's browser.
+Visitors can also hang a letter on a shared wall. Letters are stored anonymously in a Google Sheet through a small Google Apps Script (`apps-script/Code.gs`). Nothing is sent unless the visitor chooses "Hang on the wall" and confirms.
+
+## The wall
+- Moderate in the sheet: type `yes` in a letter's `hidden` cell to hide it, delete its row to remove it, set `reports` back to 0 to restore a reported letter.
+- Three reports hide a letter from the wall.
+- After changing `Code.gs`: Deploy > Manage deployments > Edit > New version.
+- The web app address is the `API` constant at the top of `script.js`.
 
 ## Edit
 - Writing prompts for "Give me a beginning": the `PROMPTS` list at the top of `script.js`.

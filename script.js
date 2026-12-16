@@ -33,6 +33,10 @@ const SPACES = [
   { n: 1, name: "1 line" },
   { n: 2, name: "2 lines" }
 ];
+// The address of the letters wall (a Google Apps Script web app that reads and writes the sheet).
+const API = "https://script.google.com/macros/s/AKfycbzRxExfjxZmJ0DUNK0lLjXIyitRVxGuprOXEp4lhXzYIGLFDIjnH__hF6Rwuc3bBbw-/exec";
+const COOLDOWN_MS = 30000;
+
 const PROMPTS = [
   "Dear you,",
   "I never told you that",
@@ -165,7 +169,7 @@ new IntersectionObserver(([e]) => { active = e.isIntersecting; }, { threshold: 0
 document.addEventListener("pointerdown", () => { lastPointer = performance.now(); }, true);
 
 document.addEventListener("keydown", e => {
-  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector("dialog[open]")) return;
   if (!(active || document.activeElement === paper)) return;
   // Leave the page's own controls alone; drop focus from anything else.
   if (e.target.closest("#write button, #write a, #write select, input, textarea")) return;
@@ -299,4 +303,214 @@ $("#tear").onclick = async e => {
   status.textContent = "Your letter has been torn off and saved.";
 };
 
+/* ---------- The Wall ---------- */
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const reportedIds = () => store.get("reported", []);
+const stage = $("#stage"), wallStatus = $("#wall-status"), wallHint = $("#wall-hint");
+const lookup = (list, id) => list.find(x => x.id === id) || list[0];
+let wallData = [], row = null, freshId = null;
+
+async function call(payload) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 20000);
+  try {
+    const res = payload
+      ? await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload), signal: ctl.signal })
+      : await fetch(API, { signal: ctl.signal });
+    const data = await res.json();
+    if (!data || typeof data.ok !== "boolean") throw new Error("Unexpected reply");
+    return data;
+  } finally { clearTimeout(timer); }
+}
+
+function tidy(l) {
+  if (!l || typeof l.text !== "string" || !l.text.trim()) return null;
+  return {
+    id: String(l.id), created: String(l.created || ""), text: l.text.slice(0, MAX),
+    paper: lookup(PAPERS, l.paper).id, font: lookup(FONTS, l.font).id, ink: lookup(INKS, l.ink).id,
+    spacing: [0, 1, 2].includes(Number(l.spacing)) ? Number(l.spacing) : 0
+  };
+}
+const fmtDate = iso => {
+  const d = new Date(iso);
+  return isNaN(d) ? "" : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+};
+const paperCss = p => p.edge ? `radial-gradient(ellipse at 50% 50%, ${p.base} 50%, ${p.edge} 100%)` : p.base;
+function styleLike(node, l) {
+  const p = lookup(PAPERS, l.paper), f = lookup(FONTS, l.font), k = lookup(INKS, l.ink);
+  node.style.background = paperCss(p);
+  node.style.fontFamily = f.css;
+  node.style.color = k.c;
+  node.style.setProperty("--fs", f.scale);
+}
+
+function message(text, label, fn) {
+  row = null; wallHint.hidden = true;
+  const box = el("div", "msg");
+  box.append(el("p", "", text));
+  if (label) { const b = el("button", "btn main", label); b.type = "button"; b.onclick = fn; box.append(b); }
+  stage.replaceChildren(box);
+}
+
+async function loadWall() {
+  message("Hanging the letters…");
+  try {
+    const data = await call();
+    if (!data.ok) throw new Error(data.error);
+    wallData = (data.letters || []).map(tidy).filter(Boolean);
+    renderWall();
+  } catch (e) {
+    message("The wall couldn't load just now.", "Try again", loadWall);
+  }
+}
+
+function renderWall() {
+  const gone = reportedIds();
+  const letters = wallData.filter(l => !gone.includes(l.id));
+  if (!letters.length) return message("The wall is waiting for its first letter.", "Write one", () => $("#write").scrollIntoView({ behavior: "smooth" }));
+  const view = el("div", "view"), track = el("div", "track");
+  const originals = letters.map(l => {
+    const b = el("button", "exhibit" + (l.id === freshId ? " fresh" : ""));
+    b.type = "button";
+    const when = fmtDate(l.created);
+    b.setAttribute("aria-label", "Read a letter" + (when ? " from " + when : ""));
+    const frame = el("span", "frame"), art = el("span", "art letter-preview");
+    styleLike(art, l);
+    art.append(el("span", "snip", l.text));
+    frame.append(art);
+    const plaque = el("span", "plaque");
+    plaque.append(el("small", "", when || "A letter"));
+    b.append(frame, plaque);
+    b.onclick = () => openReader(l);
+    track.append(b);
+    return b;
+  });
+  view.append(track);
+  stage.replaceChildren(view);
+  wallHint.hidden = false;
+  row = createRow(view, track, originals, letters);
+}
+
+// An endless sideways row: copies are added and the offset wraps around.
+function createRow(view, track, originals, letters) {
+  const heading = $("#wall .heading");
+  let offset = 0, loop = 0, startX = null, lastX = 0, dragged = false;
+  const draw = () => {
+    if (!loop) return;
+    offset = ((offset % loop) + loop) % loop;
+    track.style.transform = `translateX(${-offset}px)`;
+    heading.style.transform = `translateX(${-Math.sin(offset / loop * 2 * Math.PI) * Math.min(80, innerWidth * 0.06)}px)`;
+  };
+  const move = d => { offset += d; draw(); };
+  const fill = () => {
+    track.querySelectorAll(".copy").forEach(n => n.remove());
+    loop = originals.reduce((w, n) => w + n.offsetWidth, 0);
+    if (!loop) return;
+    const copies = Math.ceil(view.clientWidth / loop) + 1;
+    for (let c = 0; c < copies; c++) originals.forEach((node, i) => {
+      const copy = node.cloneNode(true);
+      copy.classList.add("copy"); copy.classList.remove("fresh");
+      copy.tabIndex = -1; copy.setAttribute("aria-hidden", "true");
+      copy.onclick = () => openReader(letters[i]);
+      track.append(copy);
+    });
+    draw();
+  };
+  view.addEventListener("pointerdown", e => { startX = lastX = e.clientX; dragged = false; });
+  view.addEventListener("pointermove", e => {
+    if (startX === null) return;
+    if (!dragged && Math.abs(e.clientX - startX) > 6) { dragged = true; view.setPointerCapture(e.pointerId); }
+    if (dragged) move(lastX - e.clientX);
+    lastX = e.clientX;
+  });
+  const end = () => { startX = null; };
+  view.addEventListener("pointerup", end);
+  view.addEventListener("pointercancel", end);
+  view.addEventListener("click", e => { if (dragged) { e.stopPropagation(); dragged = false; } }, true);
+  originals.forEach(node => node.addEventListener("focus", () => {
+    if (!node.matches(":focus-visible")) return;
+    offset = node.offsetLeft - (view.clientWidth - node.offsetWidth) / 2; draw();
+  }));
+  view.addEventListener("keydown", e => {
+    if (e.key === "ArrowRight") { e.preventDefault(); move(160); }
+    if (e.key === "ArrowLeft") { e.preventDefault(); move(-160); }
+  });
+  const ro = new ResizeObserver(fill); ro.observe(view);
+  return { move, dispose: () => ro.disconnect() };
+}
+$("#wall").addEventListener("wheel", e => {
+  if (!row) return;
+  const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
+  if (Math.abs(dx) > Math.abs(e.shiftKey ? 0 : e.deltaY)) { e.preventDefault(); row.move(dx); }
+}, { passive: false });
+
+/* ---------- Reading and reporting a letter ---------- */
+const reader = $("#reader"), reportBtn = $("#r-report");
+let reading = null, sureReport = null;
+function openReader(l) {
+  reading = l;
+  $("#r-date").textContent = fmtDate(l.created) || "A letter";
+  const page = $("#r-page");
+  styleLike(page, l);
+  page.style.setProperty("--gap", l.spacing);
+  page.replaceChildren(...l.text.split("\n").map(t => el("div", "para", t)));
+  $("#r-status").textContent = "";
+  clearTimeout(sureReport); sureReport = null;
+  reportBtn.textContent = "Report this letter"; reportBtn.disabled = false;
+  reader.showModal();
+}
+reader.addEventListener("click", e => { if (e.target === reader) reader.close(); });
+reportBtn.onclick = async () => {
+  if (!sureReport) {
+    reportBtn.textContent = "Tap again to report";
+    sureReport = setTimeout(() => { sureReport = null; reportBtn.textContent = "Report this letter"; }, 4000);
+    return;
+  }
+  clearTimeout(sureReport); sureReport = null;
+  reportBtn.disabled = true; reportBtn.textContent = "Reporting…";
+  try {
+    const data = await call({ action: "report", id: reading.id });
+    if (!data.ok) throw new Error(data.error);
+    store.set("reported", [...reportedIds(), reading.id]);
+    reader.close();
+    wallStatus.textContent = "Thank you. The letter has been reported and hidden for you.";
+    renderWall();
+  } catch (e) {
+    reportBtn.disabled = false; reportBtn.textContent = "Report this letter";
+    $("#r-status").textContent = "That didn't go through. Please try again.";
+  }
+};
+
+/* ---------- Hanging your own letter ---------- */
+const confirmBox = $("#confirm"), cStatus = $("#c-status");
+$("#hang").onclick = e => {
+  releaseFocus(e.target);
+  if (!text.trim()) { status.textContent = "Write a few words first."; return; }
+  const wait = store.get("lastPost", 0) + COOLDOWN_MS - Date.now();
+  if (wait > 0) { status.textContent = `You've just hung a letter. Please wait ${Math.ceil(wait / 1000)} seconds.`; return; }
+  cStatus.textContent = "";
+  confirmBox.showModal();
+};
+$("#c-cancel").onclick = () => confirmBox.close();
+$("#c-ok").onclick = async e => {
+  const b = e.target;
+  b.disabled = true; b.textContent = "Hanging…"; cStatus.textContent = "";
+  try {
+    const data = await call({ action: "post", text: text.trim(), paper: PAPERS[paperI].id, font: FONTS[fontI].id, ink: INKS[inkI].id, spacing: gap });
+    if (!data.ok) throw new Error(data.error || "failed");
+    store.set("lastPost", Date.now());
+    freshId = data.id;
+    confirmBox.close();
+    status.textContent = "Your letter is on the wall.";
+    await loadWall();
+    $("#wall").scrollIntoView({ behavior: "smooth" });
+  } catch (err) {
+    cStatus.textContent = (err && err.message && err.message !== "failed" && !/fetch|Unexpected|abort/i.test(err.message))
+      ? err.message : "Couldn't hang it just now. Your letter is still on the page, so you can try again.";
+  } finally { b.disabled = false; b.textContent = "Hang it up"; }
+};
+
+loadWall();
 applyStyle();
