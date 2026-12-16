@@ -6,7 +6,7 @@
  * After any later change, use Deploy > Manage deployments > Edit > New version.
  *
  * The sheet has one tab named "letters" with these columns:
- * A id | B created | C letter | D paper | E font | F ink | G spacing | H reports | I hidden
+ * A id | B created | C letter | D paper | E font | F ink | G spacing | H reports | I hidden | J orientation
  */
 
 var TAB = "letters";
@@ -18,8 +18,9 @@ var WALL_SIZE = 60;           // newest letters sent to the page
 var CACHE_SECONDS = 60;
 
 var PAPERS = ["cream", "white", "blush", "aged", "lined"];
-var FONTS = ["typer", "cprime", "hand", "script", "sans"];
+var FONTS = ["typer", "syne", "space", "hand", "script", "sans", "cprime"];
 var INKS = ["ink", "rose", "blue", "sepia", "green"];
+var ORIENTATIONS = ["portrait", "landscape"];
 
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
@@ -42,7 +43,7 @@ function doGet(e) {
     var last = s.getLastRow();
     var letters = [];
     if (last >= 2) {
-      var rows = s.getRange(2, 1, last - 1, 9).getValues();
+      var rows = s.getRange(2, 1, last - 1, 10).getValues();
       for (var i = rows.length - 1; i >= 0 && letters.length < WALL_SIZE; i--) {
         var r = rows[i];
         if (!r[0] || !r[2]) continue;
@@ -50,7 +51,8 @@ function doGet(e) {
         if (Number(r[7]) >= REPORTS_TO_HIDE) continue;
         letters.push({
           id: String(r[0]), created: String(r[1]), text: String(r[2]),
-          paper: String(r[3]), font: String(r[4]), ink: String(r[5]), spacing: Number(r[6]) || 0
+          paper: String(r[3]), font: String(r[4]), ink: String(r[5]), spacing: Number(r[6]) || 0,
+          orientation: String(r[9]) === "landscape" ? "landscape" : "portrait"
         });
       }
     }
@@ -110,9 +112,9 @@ function post_(body) {
   if (spacing !== 0 && spacing !== 1 && spacing !== 2) spacing = 0;
   var id = Utilities.getUuid().replace(/-/g, "").slice(0, 8);
   var row = s.getLastRow() + 1;
-  var range = s.getRange(row, 1, 1, 9);
+  var range = s.getRange(row, 1, 1, 10);
   range.setNumberFormat("@");                 // keep everything as plain text
-  range.setValues([[id, new Date(now).toISOString(), text, pick_(body.paper, PAPERS), pick_(body.font, FONTS), pick_(body.ink, INKS), String(spacing), 0, ""]]);
+  range.setValues([[id, new Date(now).toISOString(), text, pick_(body.paper, PAPERS), pick_(body.font, FONTS), pick_(body.ink, INKS), String(spacing), 0, "", pick_(body.orientation, ORIENTATIONS)]]);
   s.getRange(row, 8).setNumberFormat("0");
 
   recent.push(now);
