@@ -1,8 +1,8 @@
 # A Museum of Love Letters
 
-A wall of visitors' letters, and a Writing Room overlay (opened from "Write a letter") with a plain page and typewriter sounds. Visitors pick the paper, font, ink colour and paragraph spacing, write a letter, and tear it off to keep as an image.
+A wall of visitors' letters, and a Writing Room overlay (opened from "Write a letter") with a plain page and typewriter sounds. Visitors pick the paper, font, ink colour and paragraph spacing, write a letter, and download it as an image.
 
-Pages can be portrait or landscape, in Special Elite, Syne Mono, Space Mono, Caveat, Pinyon Script or Instrument Sans. Visitors can also hang a letter on a shared wall. Letters are stored anonymously in a Google Sheet through a small Google Apps Script (`apps-script/Code.gs`). Nothing is sent unless the visitor chooses "Hang on the wall" and confirms.
+Pages can be portrait or landscape, in Special Elite, Syne Mono, Space Mono, Caveat, Pinyon Script or Instrument Sans. Visitors can also publish a letter to a shared wall. Letters are stored anonymously in a Google Sheet through a small Google Apps Script (`apps-script/Code.gs`). Nothing is sent unless the visitor chooses "Publish" and confirms.
 
 ## The wall
 - Moderate in the sheet: type `yes` in a letter's `hidden` cell to hide it, delete its row to remove it, set `reports` back to 0 to restore a reported letter.
@@ -11,7 +11,6 @@ Pages can be portrait or landscape, in Special Elite, Syne Mono, Space Mono, Cav
 - The web app address is the `API` constant at the top of `script.js`.
 
 ## Edit
-- Writing prompts for "Give me a beginning": the `PROMPTS` list at the top of `script.js`.
 - Papers, fonts, ink colours: the `PAPERS`, `FONTS` and `INKS` lists in `script.js`.
 
 ## Publish

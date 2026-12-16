@@ -48,14 +48,6 @@ const SPACES = [
 const API = "https://script.google.com/macros/s/AKfycbzRxExfjxZmJ0DUNK0lLjXIyitRVxGuprOXEp4lhXzYIGLFDIjnH__hF6Rwuc3bBbw-/exec";
 const COOLDOWN_MS = 30000;
 
-const PROMPTS = [
-  "Dear you,",
-  "I never told you that",
-  "Thank you for",
-  "If I could write you one more line,",
-  "To the person I was last year,"
-];
-
 /* ---------- Sound (made in the browser, no audio files) ---------- */
 let audio = null, soundOn = true;
 function ctx() {
@@ -182,7 +174,6 @@ let shown = "";
 function render(follow) {
   shown = `${text.length}:${ta.selectionStart}:${ta.selectionEnd}`;
   const n = fillPages(pagelist, draft(), true);
-  $("#begin").disabled = text.length > 0;
   $("#clear").hidden = !text.length;
   ensureGlyphs();
   if (follow && n > 1) {
@@ -208,7 +199,7 @@ function applyStyle() {
 // The pages draw the text and the typewriter sounds play as it changes.
 function setText(v, at) {
   const old = text;
-  if (v.length > MAX) { v = v.slice(0, MAX); at = Math.min(at ?? MAX, MAX); bell(); status.textContent = "The page is full. Tear it off to keep it."; }
+  if (v.length > MAX) { v = v.slice(0, MAX); at = Math.min(at ?? MAX, MAX); bell(); status.textContent = "The page is full. Download it to keep it."; }
   else status.textContent = "";
   const pos = at ?? v.length;
   const grew = v.length > old.length, enter = grew && v[pos - 1] === "\n";
@@ -391,13 +382,6 @@ ORIENTS.forEach((o, i) => {
 });
 pick($("#papers"), 0); pick($("#inks"), 0); pick($("#spaces"), 0); pick($("#orient"), 0);
 
-let beginIndex = 0;
-$("#begin").onclick = e => {
-  let t = PROMPTS[beginIndex++ % PROMPTS.length];
-  if (/\w$/.test(t)) t += " ";
-  setText(t); releaseFocus(e.target);
-};
-
 $("#sound").onclick = e => {
   soundOn = !soundOn;
   e.currentTarget.querySelector("span").textContent = "Sound: " + (soundOn ? "on" : "off");
@@ -407,7 +391,7 @@ $("#sound").onclick = e => {
 
 $("#clear").onclick = e => { setText(""); releaseFocus(e.target); };
 
-/* ---------- Tear off: draw the page onto a canvas and download it ---------- */
+/* ---------- Download: draw the page onto a canvas and save it as an image ---------- */
 $("#tear").onclick = async e => {
   releaseFocus(e.target);
   if (!text.trim()) { status.textContent = "Write a few words first."; return; }
@@ -484,7 +468,7 @@ $("#tear").onclick = async e => {
   a.href = c.toDataURL("image/png");
   a.download = "love-letter.png";
   a.click();
-  status.textContent = "Your letter has been torn off and saved.";
+  status.textContent = "Your letter has been downloaded.";
 };
 
 /* ---------- The Wall ---------- */
@@ -623,14 +607,14 @@ $("#hang").onclick = e => {
   releaseFocus(e.target);
   if (!text.trim()) { status.textContent = "Write a few words first."; return; }
   const wait = store.get("lastPost", 0) + COOLDOWN_MS - Date.now();
-  if (wait > 0) { status.textContent = `You've just hung a letter. Please wait ${Math.ceil(wait / 1000)} seconds.`; return; }
+  if (wait > 0) { status.textContent = `You've just published a letter. Please wait ${Math.ceil(wait / 1000)} seconds.`; return; }
   cStatus.textContent = "";
   confirmBox.showModal();
 };
 $("#c-cancel").onclick = () => confirmBox.close();
 $("#c-ok").onclick = async e => {
   const b = e.target;
-  b.disabled = true; b.textContent = "Hanging…"; cStatus.textContent = "";
+  b.disabled = true; b.textContent = "Publishing…"; cStatus.textContent = "";
   try {
     const data = await call({ action: "post", text: text.trim(), paper: PAPERS[paperI].id, font: FONTS[fontI].id, ink: INKS[inkI].id, spacing: gap, orientation: orient });
     if (!data.ok) throw new Error(data.error || "failed");
@@ -643,8 +627,8 @@ $("#c-ok").onclick = async e => {
     toast("Your letter is on the wall.");
   } catch (err) {
     cStatus.textContent = (err && err.message && err.message !== "failed" && !/fetch|Unexpected|abort/i.test(err.message))
-      ? err.message : "Couldn't hang it just now. Your letter is still on the page, so you can try again.";
-  } finally { b.disabled = false; b.textContent = "Hang it up"; }
+      ? err.message : "Couldn't publish it just now. Your letter is still on the page, so you can try again.";
+  } finally { b.disabled = false; b.textContent = "Publish"; }
 };
 
 loadWall();
