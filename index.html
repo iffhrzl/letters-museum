@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Museum of Love Letters</title>
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <nav aria-label="Rooms"><a href="#wall">The Wall</a><a href="#write">Write a letter</a></nav>
@@ -22,13 +22,15 @@
   <h2>Write a letter</h2>
 
   <div class="studio">
-    <div class="machine">
-      <div class="paper-wrap"><div class="paper" role="textbox" aria-multiline="true" aria-label="Your letter. Start typing." tabindex="0"><div class="sheet"></div></div></div>
-      <div class="roller" aria-hidden="true"></div>
-      <div class="deck" aria-hidden="true"></div>
+    <div class="sheet-stage">
+      <div class="paper-wrap" id="paper-wrap">
+        <div class="paper" aria-hidden="true"><div class="sheet"></div></div>
+        <textarea id="input" aria-label="Your letter. Start typing." autocomplete="off" autocapitalize="sentences" autocorrect="off" spellcheck="false" rows="1"></textarea>
+      </div>
     </div>
 
     <div class="controls" role="group" aria-label="Page style">
+      <div class="ctl wide"><span id="orient-label">Page</span><div class="seg" id="orient" role="group" aria-labelledby="orient-label"></div></div>
       <label class="ctl" for="paper-type"><span>Paper</span><select id="paper-type"></select></label>
       <label class="ctl" for="font-type"><span>Font</span><select id="font-type"></select></label>
       <div class="ctl wide"><span id="ink-label">Ink colour</span><div class="swatches" id="inks" role="group" aria-labelledby="ink-label"></div></div>
@@ -79,6 +81,6 @@
   </div>
 </dialog>
 
-<script src="script.js?v=6"></script>
+<script src="script.js?v=7"></script>
 </body>
 </html>

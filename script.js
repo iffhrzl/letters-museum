@@ -16,10 +16,15 @@ const PAPERS = [
 ];
 const FONTS = [
   { id: "typer", name: "Typewriter", fam: "Typer", css: 'Typer, "Courier New", monospace', scale: 1 },
-  { id: "cprime", name: "Classic typewriter", fam: "Cprime", css: 'Cprime, "Courier New", monospace', scale: 1.03 },
+  { id: "syne", name: "Syne Mono", fam: "Syne", css: 'Syne, "Courier New", monospace', scale: 1 },
+  { id: "space", name: "Space Mono", fam: "Space", css: 'Space, "Courier New", monospace', scale: 0.95 },
   { id: "hand", name: "Handwriting", fam: "Hand", css: "Hand, cursive", scale: 1.5 },
   { id: "script", name: "Calligraphy", fam: "Script", css: "Script, cursive", scale: 1.65 },
   { id: "sans", name: "Clean sans", fam: "Sans", css: "Sans, system-ui, sans-serif", scale: 0.95 }
+];
+const ORIENTS = [
+  { id: "portrait", name: "Portrait" },
+  { id: "landscape", name: "Landscape" }
 ];
 const INKS = [
   { id: "ink", name: "Ink", c: "#2d2a36" },
@@ -82,12 +87,11 @@ function bell() {
 
 /* ---------- The Writing Room ---------- */
 const MAX = 1000;
-const paper = $(".paper"), wrap = $(".paper-wrap"), sheet = $(".sheet"), status = $("#status");
+const paper = $(".paper"), wrap = $("#paper-wrap"), sheet = $(".sheet"), status = $("#status"), ta = $("#input");
 let text = "", active = false, lastHeight = 0, lastPointer = 0;
-let paperI = 0, fontI = 0, inkI = 0, gap = 0;
-const keyEls = {};
+let paperI = 0, fontI = 0, inkI = 0, gap = 0, orient = "portrait";
 const lineHeight = () => parseFloat(getComputedStyle(paper).getPropertyValue("--lh")) || 30;
-const visibleLines = () => parseInt(getComputedStyle(paper).getPropertyValue("--lines")) || 8;
+const visibleLines = () => Math.max(3, Math.floor((paper.clientHeight - 32) / lineHeight()));
 
 function render() {
   sheet.replaceChildren();
@@ -108,6 +112,7 @@ function render() {
 
 function applyStyle() {
   const p = PAPERS[paperI], f = FONTS[fontI], k = INKS[inkI];
+  wrap.classList.toggle("landscape", orient === "landscape");
   wrap.style.background = p.edge ? `radial-gradient(ellipse at 50% 50%, ${p.base} 50%, ${p.edge} 100%)` : p.base;
   paper.style.setProperty("--rule", p.rule || "transparent");
   paper.classList.toggle("lined", !!p.rule);
@@ -118,66 +123,47 @@ function applyStyle() {
   document.fonts.load(`20px ${f.fam}`).then(() => { lastHeight = render(); });
   lastHeight = render();
 }
+new ResizeObserver(() => { lastHeight = render(); }).observe(wrap);
 
-function flash(k) {
-  const b = keyEls[k.length === 1 ? k.toLowerCase() : k];
-  if (!b) return;
-  b.classList.add("down");
-  setTimeout(() => b.classList.remove("down"), 110);
-}
-
-function press(k, fromScreen) {
-  status.textContent = "";
-  flash(k);
-  if (k === "Backspace") {
-    if (!text) return;
-    text = text.slice(0, -1); clack(false);
-  } else {
-    if (text.length >= MAX) { bell(); status.textContent = "The page is full. Tear it off to keep it."; return; }
-    if (k === "Enter") { text += "\n"; ratchet(); }
-    else {
-      let c = k;
-      if (fromScreen && /[a-z]/.test(c) && (!text || /[.!?\n]\s*$/.test(text))) c = c.toUpperCase();
-      text += c; clack(k === " ");
-    }
-  }
+// The text lives in a hidden box on top of the page, so phone keyboards, paste and
+// physical keys all work. The page below it draws the text and plays the typewriter sounds.
+function setText(v) {
+  const old = text;
+  if (v.length > MAX) { v = v.slice(0, MAX); bell(); status.textContent = "The page is full. Tear it off to keep it."; }
+  else status.textContent = "";
+  const grew = v.length > old.length, enter = grew && v.endsWith("\n");
+  text = v; ta.value = v; ta.setSelectionRange(v.length, v.length);
+  if (v === old) return;
+  if (!grew) clack(false); else if (enter) ratchet(); else clack(v.endsWith(" "));
   const h = render();
   // The bell rings when typing makes the line wrap, like reaching the margin.
-  if (k !== "Backspace" && k !== "Enter" && h > lastHeight) setTimeout(bell, 60);
+  if (grew && !enter && h > lastHeight) setTimeout(bell, 60);
   lastHeight = h;
 }
-
-// On-screen keys, for phones and tablets.
-const deck = $(".deck");
-const makeKey = (k, label, cls) => {
-  const b = el("button", "key " + (cls || ""), label);
-  b.type = "button"; b.tabIndex = -1;
-  b.addEventListener("pointerdown", e => { e.preventDefault(); press(k, true); });
-  keyEls[k] = b;
-  return b;
-};
-["qwertyuiop", "asdfghjkl", "zxcvbnm,."].forEach(r => {
-  const row = el("div", "krow");
-  [...r].forEach(ch => row.append(makeKey(ch, ch.toUpperCase())));
-  deck.append(row);
+ta.addEventListener("input", e => {
+  if (e.isComposing) { text = ta.value; lastHeight = render(); return; }
+  setText(ta.value);
 });
-const bottom = el("div", "krow");
-bottom.append(makeKey("Backspace", "⌫", "pill"), makeKey(" ", "space", "space"), makeKey("Enter", "return", "pill"));
-deck.append(bottom);
+ta.addEventListener("compositionend", () => setText(ta.value));
+const toEnd = () => requestAnimationFrame(() => ta.setSelectionRange(text.length, text.length));
+ta.addEventListener("focus", toEnd);
+ta.addEventListener("pointerup", toEnd);
+ta.addEventListener("keydown", e => {
+  if (/^(Arrow|Home|End|Page)/.test(e.key)) e.preventDefault();
+});
 
 new IntersectionObserver(([e]) => { active = e.isIntersecting; }, { threshold: 0.3 }).observe($("#write"));
 document.addEventListener("pointerdown", () => { lastPointer = performance.now(); }, true);
 
+// Typing anywhere in the Writing Room starts the letter, without clicking the page first.
 document.addEventListener("keydown", e => {
-  if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector("dialog[open]")) return;
-  if (!(active || document.activeElement === paper)) return;
-  // Leave the page's own controls alone; drop focus from anything else.
-  if (e.target.closest("#write button, #write a, #write select, input, textarea")) return;
-  if (document.activeElement !== document.body && document.activeElement !== paper) document.activeElement.blur();
-  if (e.key === "Backspace" || e.key === "Enter" || e.key.length === 1) {
-    e.preventDefault();
-    press(e.key, false);
-  }
+  if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector("dialog[open]") || !active) return;
+  if (e.target === ta || e.target.closest("#write button, #write a, #write select, input, textarea")) return;
+  if (e.key !== "Backspace" && e.key !== "Enter" && e.key.length !== 1) return;
+  e.preventDefault();
+  if (document.activeElement !== document.body) document.activeElement.blur();
+  ta.focus({ preventScroll: true });
+  setText(e.key === "Backspace" ? text.slice(0, -1) : text + (e.key === "Enter" ? "\n" : e.key));
 });
 
 /* ---------- Controls ---------- */
@@ -206,13 +192,19 @@ SPACES.forEach((s, i) => {
   b.onclick = () => { gap = s.n; pick($("#spaces"), i); applyStyle(); releaseFocus(b); };
   $("#spaces").append(b);
 });
-pick($("#inks"), 0); pick($("#spaces"), 0);
+ORIENTS.forEach((o, i) => {
+  const b = el("button", "segbtn", o.name);
+  b.type = "button";
+  b.onclick = () => { orient = o.id; pick($("#orient"), i); applyStyle(); releaseFocus(b); };
+  $("#orient").append(b);
+});
+pick($("#inks"), 0); pick($("#spaces"), 0); pick($("#orient"), 0);
 
 let beginIndex = 0;
 $("#begin").onclick = e => {
-  text = PROMPTS[beginIndex++ % PROMPTS.length];
-  if (/\w$/.test(text)) text += " ";
-  clack(true); lastHeight = render(); releaseFocus(e.target);
+  let t = PROMPTS[beginIndex++ % PROMPTS.length];
+  if (/\w$/.test(t)) t += " ";
+  setText(t); releaseFocus(e.target);
 };
 
 $("#sound").onclick = e => {
@@ -230,7 +222,7 @@ $("#clear").onclick = e => {
     return;
   }
   clearTimeout(sure); sure = null; e.target.textContent = "Clear";
-  text = ""; status.textContent = ""; lastHeight = render(); releaseFocus(e.target);
+  setText(""); releaseFocus(e.target);
 };
 
 /* ---------- Tear off: draw the page onto a canvas and download it ---------- */
@@ -238,7 +230,8 @@ $("#tear").onclick = async e => {
   releaseFocus(e.target);
   if (!text.trim()) { status.textContent = "Write a few words first."; return; }
   const P = PAPERS[paperI], F = FONTS[fontI], K = INKS[inkI];
-  const W = 900, M = 90, textW = W - 2 * M;
+  const land = orient === "landscape";
+  const W = land ? 1200 : 900, M = 90, textW = W - 2 * M;
   const scale = textW / (sheet.clientWidth || 376);
   const fontPx = parseFloat(getComputedStyle(paper).fontSize) * scale;
   const LH = lineHeight() * scale;
@@ -265,7 +258,7 @@ $("#tear").onclick = async e => {
     if (pi < all.length - 1) for (let i = 0; i < gap; i++) lines.push("");
   });
 
-  const top = 310, H = Math.round(top + lines.length * LH + 300);
+  const top = 310, H = Math.max(land ? 900 : 1200, Math.round(top + lines.length * LH + 300));
   c.height = H; g = c.getContext("2d");
   if (P.edge) {
     const grad = g.createRadialGradient(W / 2, H / 2, H * 0.2, W / 2, H / 2, H * 0.75);
@@ -319,7 +312,7 @@ const store = {
 const reportedIds = () => store.get("reported", []);
 const stage = $("#stage");
 const lookup = (list, id) => list.find(x => x.id === id) || list[0];
-let wallData = [], row = null, freshId = null;
+let wallData = [], freshId = null;
 
 async function call(payload) {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 20000);
@@ -338,7 +331,8 @@ function tidy(l) {
   return {
     id: String(l.id), created: String(l.created || ""), text: l.text.slice(0, MAX),
     paper: lookup(PAPERS, l.paper).id, font: lookup(FONTS, l.font).id, ink: lookup(INKS, l.ink).id,
-    spacing: [0, 1, 2].includes(Number(l.spacing)) ? Number(l.spacing) : 0
+    spacing: [0, 1, 2].includes(Number(l.spacing)) ? Number(l.spacing) : 0,
+    orientation: l.orientation === "landscape" ? "landscape" : "portrait"
   };
 }
 const fmtDate = iso => {
@@ -355,7 +349,6 @@ function styleLike(node, l) {
 }
 
 function message(text, label, fn) {
-  row = null;
   const box = el("div", "msg");
   box.append(el("p", "", text));
   if (label) { const b = el("button", "btn main", label); b.type = "button"; b.onclick = fn; box.append(b); }
@@ -378,12 +371,16 @@ function renderWall() {
   const gone = reportedIds();
   const letters = wallData.filter(l => !gone.includes(l.id));
   if (!letters.length) return message("The wall is waiting for its first letter.", "Write one", () => $("#write").scrollIntoView({ behavior: "smooth" }));
-  const view = el("div", "view"), track = el("div", "track");
-  const originals = letters.map(l => {
-    const b = el("button", "exhibit" + (l.id === freshId ? " fresh" : ""));
+  const scatter = el("div", "scatter");
+  letters.forEach(l => {
+    const b = el("button", "exhibit " + l.orientation + (l.id === freshId ? " fresh" : ""));
     b.type = "button";
     const when = fmtDate(l.created);
     b.setAttribute("aria-label", "Read a letter" + (when ? " from " + when : ""));
+    // Each letter is tilted and nudged a little, the same way every time, so the wall looks scattered.
+    b.style.setProperty("--r", ((rand(l.id, 1) - 0.5) * 10).toFixed(1) + "deg");
+    b.style.setProperty("--dx", ((rand(l.id, 2) - 0.5) * 36).toFixed(0) + "px");
+    b.style.setProperty("--dy", (rand(l.id, 3) * 56).toFixed(0) + "px");
     const frame = el("span", "frame"), art = el("span", "art letter-preview");
     styleLike(art, l);
     art.append(el("span", "snip", l.text));
@@ -392,66 +389,12 @@ function renderWall() {
     plaque.append(el("small", "", when || "A letter"));
     b.append(frame, plaque);
     b.onclick = () => openReader(l);
-    track.append(b);
-    return b;
+    scatter.append(b);
   });
-  view.append(track);
-  stage.replaceChildren(view);
-  row = createRow(view, track, originals, letters);
+  stage.replaceChildren(scatter);
 }
-
-// An endless sideways row: copies are added and the offset wraps around.
-function createRow(view, track, originals, letters) {
-  const heading = $("#wall .heading");
-  let offset = 0, loop = 0, startX = null, lastX = 0, dragged = false;
-  const draw = () => {
-    if (!loop) return;
-    offset = ((offset % loop) + loop) % loop;
-    track.style.transform = `translateX(${-offset}px)`;
-    heading.style.transform = `translateX(${-Math.sin(offset / loop * 2 * Math.PI) * Math.min(80, innerWidth * 0.06)}px)`;
-  };
-  const move = d => { offset += d; draw(); };
-  const fill = () => {
-    track.querySelectorAll(".copy").forEach(n => n.remove());
-    loop = originals.reduce((w, n) => w + n.offsetWidth, 0);
-    if (!loop) return;
-    const copies = Math.ceil(view.clientWidth / loop) + 1;
-    for (let c = 0; c < copies; c++) originals.forEach((node, i) => {
-      const copy = node.cloneNode(true);
-      copy.classList.add("copy"); copy.classList.remove("fresh");
-      copy.tabIndex = -1; copy.setAttribute("aria-hidden", "true");
-      copy.onclick = () => openReader(letters[i]);
-      track.append(copy);
-    });
-    draw();
-  };
-  view.addEventListener("pointerdown", e => { startX = lastX = e.clientX; dragged = false; });
-  view.addEventListener("pointermove", e => {
-    if (startX === null) return;
-    if (!dragged && Math.abs(e.clientX - startX) > 6) { dragged = true; view.setPointerCapture(e.pointerId); }
-    if (dragged) move(lastX - e.clientX);
-    lastX = e.clientX;
-  });
-  const end = () => { startX = null; };
-  view.addEventListener("pointerup", end);
-  view.addEventListener("pointercancel", end);
-  view.addEventListener("click", e => { if (dragged) { e.stopPropagation(); dragged = false; } }, true);
-  originals.forEach(node => node.addEventListener("focus", () => {
-    if (!node.matches(":focus-visible")) return;
-    offset = node.offsetLeft - (view.clientWidth - node.offsetWidth) / 2; draw();
-  }));
-  view.addEventListener("keydown", e => {
-    if (e.key === "ArrowRight") { e.preventDefault(); move(160); }
-    if (e.key === "ArrowLeft") { e.preventDefault(); move(-160); }
-  });
-  const ro = new ResizeObserver(fill); ro.observe(view);
-  return { move, dispose: () => ro.disconnect() };
-}
-$("#wall").addEventListener("wheel", e => {
-  if (!row) return;
-  const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
-  if (Math.abs(dx) > Math.abs(e.shiftKey ? 0 : e.deltaY)) { e.preventDefault(); row.move(dx); }
-}, { passive: false });
+const hash = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+const rand = (id, n) => (hash(id + ":" + n) % 1000) / 1000;
 
 /* ---------- Reading and reporting a letter ---------- */
 const reader = $("#reader"), reportBtn = $("#r-report");
@@ -460,6 +403,7 @@ function openReader(l) {
   reading = l;
   $("#r-date").textContent = fmtDate(l.created) || "A letter";
   const page = $("#r-page");
+  reader.classList.toggle("landscape", l.orientation === "landscape");
   styleLike(page, l);
   page.style.setProperty("--gap", l.spacing);
   page.replaceChildren(...l.text.split("\n").map(t => el("div", "para", t)));
@@ -505,7 +449,7 @@ $("#c-ok").onclick = async e => {
   const b = e.target;
   b.disabled = true; b.textContent = "Hanging…"; cStatus.textContent = "";
   try {
-    const data = await call({ action: "post", text: text.trim(), paper: PAPERS[paperI].id, font: FONTS[fontI].id, ink: INKS[inkI].id, spacing: gap });
+    const data = await call({ action: "post", text: text.trim(), paper: PAPERS[paperI].id, font: FONTS[fontI].id, ink: INKS[inkI].id, spacing: gap, orientation: orient });
     if (!data.ok) throw new Error(data.error || "failed");
     store.set("lastPost", Date.now());
     freshId = data.id;
