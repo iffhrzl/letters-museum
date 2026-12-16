@@ -175,6 +175,7 @@ function render(follow) {
   shown = `${text.length}:${ta.selectionStart}:${ta.selectionEnd}`;
   const n = fillPages(pagelist, draft(), true);
   $("#begin").disabled = text.length > 0;
+  $("#clear").hidden = !text.length;
   if (follow && n > 1) {
     const carets = pagelist.querySelectorAll(".caret");
     const last = carets[Math.floor(caretLine() / 1000)];
