@@ -1,4 +1,4 @@
-# The Museum of Love Letters
+# A Museum of Love Letters
 
 A wall of visitors' letters, and a Writing Room overlay (opened from "Write a letter") with a plain page and typewriter sounds. Visitors pick the paper, font, ink colour and paragraph spacing, write a letter, and tear it off to keep as an image.
 
