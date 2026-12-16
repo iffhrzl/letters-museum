@@ -51,6 +51,12 @@ body>nav button:focus-visible,body>nav a:focus-visible{outline:3px solid var(--a
 #stage{align-self:stretch;min-height:120px}
 .msg{padding:40px 20px;display:flex;flex-direction:column;align-items:center;gap:14px;color:var(--muted)}
 .msg p{margin:0}
+.loading{padding-top:70px}
+.loading .line{position:relative;display:flex;gap:14px;padding-top:12px;margin-bottom:6px}
+.loading .line::before{content:"";position:absolute;left:-10px;right:-10px;top:0;height:1px;background:var(--line)}
+.loading .sheet{width:30px;height:40px;background:var(--accent);opacity:0;border-radius:1px;transform-origin:50% 0;transform:rotate(var(--r));box-shadow:0 4px 10px var(--shadow);animation:hang 2.4s ease-in-out infinite;animation-delay:calc(var(--i)*.28s)}
+.loading .sheet::before{content:"";position:absolute;left:50%;top:-11px;width:2px;height:11px;margin-left:-1px;background:var(--line)}
+@keyframes hang{0%{opacity:0;transform:translateY(-6px) rotate(var(--r))}22%,70%{opacity:.85;transform:translateY(0) rotate(var(--r))}100%{opacity:0;transform:translateY(0) rotate(var(--r))}}
 .scatter{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:72px 40px;width:min(1100px,100%);margin:0 auto;padding:34px 24px 80px}
 .exhibit{position:relative;justify-self:center;width:calc(100% - 28px);cursor:pointer;outline:none;transform:translate(var(--dx,0),var(--dy,0)) rotate(var(--r,0deg));transition:transform .25s}
 .exhibit.portrait{max-width:250px}
@@ -150,7 +156,7 @@ dialog:not(.full)::backdrop{background:#000000b3}
 
 #toast{position:fixed;left:50%;bottom:24px;translate:-50% 20px;z-index:20;max-width:min(90vw,420px);padding:12px 22px;background:var(--fg);color:var(--bg);box-shadow:0 8px 24px var(--shadow);text-align:center;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,translate .25s,visibility 0s .25s}
 #toast.show{opacity:1;visibility:visible;translate:-50% 0;transition:opacity .25s,translate .25s}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.caret{animation:none}.exhibit,#toast,#toast.show{transition:none}.exhibit.fresh .pgwrap{animation:none}}
+@media(prefers-reduced-motion:reduce){.loading .sheet{animation:none;opacity:.7}html{scroll-behavior:auto}.caret{animation:none}.exhibit,#toast,#toast.show{transition:none}.exhibit.fresh .pgwrap{animation:none}}
 
 /* ---------- About ---------- */
 .about{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;padding:96px 18px 70px}

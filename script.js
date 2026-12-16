@@ -521,8 +521,24 @@ function message(text, label, fn) {
   stage.replaceChildren(box);
 }
 
+// A little clothesline of blank sheets that fade in one by one while the wall loads.
+function loadingWall() {
+  const box = el("div", "msg loading");
+  box.setAttribute("role", "status");
+  const line = el("div", "line");
+  line.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < 5; i++) {
+    const s = el("span", "sheet");
+    s.style.setProperty("--i", i);
+    s.style.setProperty("--r", [-4, 3, -2, 4, -3][i] + "deg");
+    line.append(s);
+  }
+  box.append(line, el("p", "", "Hanging the letters…"));
+  stage.replaceChildren(box);
+}
+
 async function loadWall() {
-  message("Hanging the letters…");
+  loadingWall();
   try {
     const data = await call();
     if (!data.ok) throw new Error(data.error);
