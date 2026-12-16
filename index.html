@@ -4,15 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Museum of Love Letters</title>
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
-<nav aria-label="Main"><button type="button" id="open-writer">Write a letter</button></nav>
+<nav aria-label="Main"><a href="about.html">About</a><button type="button" id="open-writer">Write a letter</button></nav>
 
 <main class="wall" id="wall">
   <div class="heading">
-    <p class="numeral">The Wall</p>
-    <h2>Letters from visitors</h2>
+    <h2>A Wall of Love Letters</h2>
   </div>
   <div id="stage" aria-live="polite"></div>
 </main>
@@ -31,6 +30,7 @@
 
 <dialog id="writer" class="full" aria-labelledby="w-title">
   <button type="button" class="back" id="w-close">&larr; Back to the wall</button>
+  <button type="button" class="back right" id="sound" aria-pressed="true">Sound: on</button>
   <div class="write">
     <p class="numeral">The Writing Room</p>
     <h2 id="w-title">Write a letter</h2>
@@ -52,7 +52,6 @@
 
     <div class="actions">
       <button type="button" class="btn" id="begin">Give me a beginning</button>
-      <button type="button" class="btn" id="sound" aria-pressed="true">Sound: on</button>
       <button type="button" class="btn main" id="tear">Tear off &amp; keep</button>
       <button type="button" class="btn main" id="hang">Hang on the wall</button>
       <button type="button" class="btn" id="clear">Clear</button>
@@ -82,6 +81,6 @@
   </div>
 </dialog>
 
-<script src="script.js?v=8"></script>
+<script src="script.js?v=9"></script>
 </body>
 </html>

@@ -21,3 +21,6 @@ Fonts: Instrument Sans, Pinyon Script, Special Elite, Syne Mono, Space Mono and 
 
 ## Pages
 A letter is laid out on a fixed 600x800 (portrait) or 800x600 (landscape) sheet and scaled to fit, so it breaks into the same pages in the editor, on the wall and in the reader. On the wall a letter shows its first page with the other pages stacked behind it; opening it shows every page, document-viewer style. Click anywhere or press Esc to close.
+
+## About page
+`about.html` shows the handwritten notes that inspired the site (photos in `about/`). To add more, drop the images in `about/` and add a `<figure class="note-photo">` for each one.
