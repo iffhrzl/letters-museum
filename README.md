@@ -1,6 +1,6 @@
 # The Museum of Love Letters
 
-A typewriter you can write on. Visitors pick the paper, font, ink colour and paragraph spacing, write a letter, and tear it off to keep as an image.
+A plain page you can write on, with typewriter sounds. Visitors pick the paper, font, ink colour and paragraph spacing, write a letter, and tear it off to keep as an image.
 
 Pages can be portrait or landscape, in Special Elite, Syne Mono, Space Mono, Caveat, Pinyon Script or Instrument Sans. Visitors can also hang a letter on a shared wall. Letters are stored anonymously in a Google Sheet through a small Google Apps Script (`apps-script/Code.gs`). Nothing is sent unless the visitor chooses "Hang on the wall" and confirms.
 
@@ -17,4 +17,4 @@ Pages can be portrait or landscape, in Special Elite, Syne Mono, Space Mono, Cav
 ## Publish
 On GitHub: Settings → Pages → Deploy from a branch → `main`, `/ (root)`.
 
-Fonts: Instrument Sans, Pinyon Script, Special Elite, Courier Prime and Caveat (see `fonts/` for licences).
+Fonts: Instrument Sans, Pinyon Script, Special Elite, Syne Mono, Space Mono and Caveat (see `fonts/` for licences).
