@@ -83,15 +83,31 @@ dialog.full{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-hei
 .back:hover{color:var(--accent)}
 .back:focus-visible,.linkbtn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 
+/* Writing Room: on a wide screen the settings, title and buttons stay put while only the paper scrolls */
 .write{min-height:100%;display:flex;flex-direction:column;align-items:center;text-align:center;padding:64px 12px 40px}
-.studio{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:22px 36px;width:100%;margin-top:14px}
-.sheet-stage{position:relative;flex:0 1 auto;max-width:100%;cursor:text}
+.bar{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
+.title{text-align:center}
+.title h2{margin:2px 0 0;font-size:clamp(1.5rem,5vw,2rem)}
+.studio{display:flex;flex-direction:column;align-items:center;gap:22px;width:100%;margin-top:14px}
+.sheet-stage{position:relative;max-width:100%;cursor:text;order:1}
 .pagelist{display:flex;flex-direction:column;align-items:center;gap:24px}
 .pagelist .pgwrap{width:min(92vw,400px)}
 .pagelist .pgwrap.landscape{width:min(92vw,560px)}
+@media(min-width:900px){
+  #writer{overflow:hidden}
+  .write{display:grid;grid-template-columns:250px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:100%;min-height:0;padding:64px 28px 0 20px;column-gap:28px;align-items:stretch;text-align:left}
+  .bar{grid-column:2;grid-row:1;flex-direction:row;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 20px;padding-bottom:14px}
+  .title{text-align:left}
+  .studio{display:contents}
+  .controls{grid-column:1;grid-row:1/3;overflow-y:auto;align-self:stretch;align-content:start;padding:8px 6px 32px 8px}
+  .sheet-stage{grid-column:2;grid-row:2;order:0;overflow-y:auto;width:100%;padding:6px 0 40px;scrollbar-gutter:stable both-edges}
+  .pagelist .pgwrap{width:min(100%,470px)}
+  .pagelist .pgwrap.landscape{width:min(100%,660px)}
+  .actions{margin:0;justify-content:flex-end}
+}
 #input{position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;resize:none;border:0;padding:0;font-size:16px;z-index:-1}
 
-.controls{width:min(560px,94vw);display:grid;grid-template-columns:1fr 1fr;gap:14px;text-align:left}
+.controls{order:2;width:min(560px,94vw);display:grid;grid-template-columns:1fr 1fr;gap:14px;text-align:left}
 .ctl{display:flex;flex-direction:column;gap:6px;font-size:.9rem}
 .ctl.wide{grid-column:1/-1}
 .ctl>span{letter-spacing:.08em;text-transform:uppercase;font-size:.72rem;color:var(--accent);font-weight:600}
@@ -106,16 +122,16 @@ select:focus-visible,.swatch:focus-visible,.segbtn:focus-visible,.btn:focus-visi
 .segbtn{font:inherit;font-size:.85rem;padding:7px 10px;white-space:nowrap;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--seg-off);cursor:pointer}
 .segbtn:hover:not([aria-pressed=true]){color:var(--fg)}
 .segbtn[aria-pressed=true]{background:var(--seg-on);color:var(--seg-on-fg);border-color:var(--edge);box-shadow:0 1px 3px var(--shadow);cursor:default}
-@media(min-width:1000px){.controls{width:230px;grid-template-columns:1fr;gap:18px;padding-top:6px;position:sticky;top:24px}}
+@media(min-width:900px){.controls{width:auto;grid-template-columns:1fr;gap:20px}}
 
-.actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:22px 12px 0}
+.actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0}
 .btn{font:inherit;font-size:.95rem;padding:8px 16px;border:1px solid var(--edge);background:transparent;color:var(--fg);cursor:pointer}
 .btn:hover:not(:disabled){background:var(--hover)}
 .btn.main{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .btn.main:hover:not(:disabled){background:var(--accent);border-color:var(--accent)}
 .btn[hidden]{display:none}
 .btn:disabled{opacity:.4;cursor:default}
-#status{min-height:1.5em;margin:8px 16px 0;color:var(--accent)}
+#status{min-height:1.5em;margin:4px 0 0;color:var(--accent);font-size:.9rem}
 
 /* reading a letter: pages laid out like a document viewer */
 #reader{cursor:pointer}

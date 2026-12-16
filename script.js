@@ -341,7 +341,7 @@ document.addEventListener("keydown", e => {
 
 function openWriter() {
   writer.showModal();
-  writer.scrollTop = 0;
+  writer.scrollTop = 0; $("#pages").scrollTop = 0;
   lastLine = render();
   if (matchMedia("(hover: hover)").matches) ta.focus({ preventScroll: true });
 }
