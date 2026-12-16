@@ -4,15 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Museum of Love Letters</title>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <header class="entrance screen">
   <p class="kicker">Iffah Rezali presents</p>
   <h1><span class="the">The Museum of</span> Love Letters</h1>
   <p class="est">Admission free &middot; Please speak softly</p>
-  <a class="ticket" href="#write"><span>Admit One</span><strong>Enter the museum</strong></a>
+  <a class="ticket" href="#wall"><span>Admit One</span><strong>Enter the museum</strong></a>
 </header>
+<nav aria-label="Rooms"><a href="#wall">The Wall</a><a href="#write">Write a letter</a></nav>
+
+<section class="wall screen" id="wall">
+  <div class="heading">
+    <p class="numeral">The Wall</p>
+    <h2>Letters from visitors</h2>
+    <p class="note">Hung anonymously by people who stopped by.</p>
+  </div>
+  <div id="stage" aria-live="polite"></div>
+  <p class="hint" id="wall-hint" hidden>Drag or swipe sideways · click a letter to read it</p>
+  <p id="wall-status" role="status"></p>
+</section>
 
 <section class="write screen" id="write">
   <p class="numeral">The Writing Room</p>
@@ -38,6 +50,7 @@
     <button type="button" class="btn" id="begin">Give me a beginning</button>
     <button type="button" class="btn" id="sound" aria-pressed="true">Sound: on</button>
     <button type="button" class="btn main" id="tear">Tear off &amp; keep</button>
+    <button type="button" class="btn main" id="hang">Hang on the wall</button>
     <button type="button" class="btn" id="clear">Clear</button>
   </div>
   <p id="status" role="status"></p>
@@ -56,6 +69,25 @@
   </footer>
 </section>
 
-<script src="script.js?v=4"></script>
+<dialog id="reader" aria-labelledby="r-date">
+  <form method="dialog"><button class="close" aria-label="Close">&times;</button></form>
+  <p class="meta" id="r-date"></p>
+  <div class="page" id="r-page"></div>
+  <p id="r-status" role="status"></p>
+  <button type="button" class="linkbtn" id="r-report">Report this letter</button>
+</dialog>
+
+<dialog id="confirm" aria-labelledby="c-title">
+  <h3 id="c-title">Hang your letter on the wall?</h3>
+  <p>Anyone who visits can read it. It is posted without your name, and you can't edit or delete it yourself afterwards. Please don't include real names, phone numbers or addresses.</p>
+  <p>If you want one taken down later, email me using the link at the bottom of the page.</p>
+  <p id="c-status" role="alert"></p>
+  <div class="actions">
+    <button type="button" class="btn" id="c-cancel">Not yet</button>
+    <button type="button" class="btn main" id="c-ok">Hang it up</button>
+  </div>
+</dialog>
+
+<script src="script.js?v=5"></script>
 </body>
 </html>
