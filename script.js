@@ -15,12 +15,17 @@ const PAPERS = [
   { id: "lined", name: "Lined", base: "#fffaf1", rule: "#e3b5bb" }
 ];
 const FONTS = [
-  { id: "typer", name: "Typewriter", fam: "Typer", css: 'Typer, "Courier New", monospace', scale: 1 },
-  { id: "syne", name: "Syne Mono", fam: "Syne", css: 'Syne, "Courier New", monospace', scale: 1 },
-  { id: "space", name: "Space Mono", fam: "Space", css: 'Space, "Courier New", monospace', scale: 0.95 },
-  { id: "hand", name: "Handwriting", fam: "Hand", css: "Hand, cursive", scale: 1.5 },
-  { id: "script", name: "Calligraphy", fam: "Script", css: "Script, cursive", scale: 1.65 },
-  { id: "sans", name: "Clean sans", fam: "Sans", css: "Sans, system-ui, sans-serif", scale: 0.95 }
+  { id: "typer", group: "English", name: "Typewriter", fam: "Typer", css: 'Typer, "Courier New", monospace', scale: 1 },
+  { id: "syne", group: "English", name: "Syne Mono", fam: "Syne", css: 'Syne, "Courier New", monospace', scale: 1 },
+  { id: "space", group: "English", name: "Space Mono", fam: "Space", css: 'Space, "Courier New", monospace', scale: 0.95 },
+  { id: "hand", group: "English", name: "Handwriting", fam: "Hand", css: "Hand, cursive", scale: 1.5 },
+  { id: "script", group: "English", name: "Calligraphy", fam: "Script", css: "Script, cursive", scale: 1.65 },
+  { id: "sans", group: "English", name: "Clean sans", fam: "Sans", css: "Sans, system-ui, sans-serif", scale: 0.95 },
+  { id: "typerzh", group: "Mandarin 中文", name: "Typewriter 打字机 (English + 中文)", fam: 'Typer, "LXGW Marker Gothic"', css: 'Typer, "LXGW Marker Gothic", "Courier New", monospace', scale: 1 },
+  { id: "marker", group: "Mandarin 中文", name: "Marker Gothic 马克哥特", fam: '"LXGW Marker Gothic"', css: '"LXGW Marker Gothic", sans-serif', scale: 1 },
+  { id: "lubri", group: "Mandarin 中文", name: "Lubrifont 繁體", fam: '"WDXL Lubrifont TC"', css: '"WDXL Lubrifont TC", sans-serif', scale: 1.1 },
+  { id: "mashan", group: "Mandarin 中文", name: "Ma Shan Zheng 马善政", fam: '"Ma Shan Zheng"', css: '"Ma Shan Zheng", cursive', scale: 1.15 },
+  { id: "playpen", group: "Arabic العربية", name: "Playpen Sans Arabic", fam: '"Playpen Sans Arabic"', css: '"Playpen Sans Arabic", sans-serif', scale: 1 }
 ];
 const ORIENTS = [
   { id: "portrait", name: "Portrait" },
@@ -119,6 +124,7 @@ function pageNode(l, k) {
   let off = 0;
   l.text.split("\n").forEach(t => {
     const d = el("div", "para" + (l.ghost ? " ghost" : ""));
+    d.dir = "auto";
     d.dataset.len = t.length;
     const c = l.caret >= 0 ? l.caret - off : -1, sel = l.sel;
     const cuts = new Set([0, t.length]);
@@ -155,6 +161,7 @@ const stamp = (node, date) => { if (node && date) node.querySelector(".sheetpage
 
 /* ---------- The Writing Room ---------- */
 const writer = $("#writer"), pagelist = $("#pagelist"), status = $("#status"), ta = $("#input");
+ta.dir = "auto";
 let text = "", lastPointer = 0, lastLine = 0;
 let paperI = 0, fontI = 0, inkI = 0, gap = 0, orient = "portrait";
 
@@ -176,6 +183,7 @@ function render(follow) {
   const n = fillPages(pagelist, draft(), true);
   $("#begin").disabled = text.length > 0;
   $("#clear").hidden = !text.length;
+  ensureGlyphs();
   if (follow && n > 1) {
     const carets = pagelist.querySelectorAll(".caret");
     const last = carets[Math.floor(caretLine() / 1000)];
@@ -184,8 +192,14 @@ function render(follow) {
   return caretLine();
 }
 
+// Mandarin and Arabic fonts come in small pieces, so the pieces for the letters typed so far are fetched first.
+function ensureGlyphs() {
+  const font = `20px ${FONTS[fontI].fam}`, t = text;
+  if (!t || document.fonts.check(font, t)) return;
+  document.fonts.load(font, t).then(() => { if (writer.open && text === t) lastLine = render(); });
+}
 function applyStyle() {
-  document.fonts.load(`20px ${FONTS[fontI].fam}`).then(() => { if (writer.open) lastLine = render(); });
+  document.fonts.load(`20px ${FONTS[fontI].fam}`, text || "A").then(() => { if (writer.open) lastLine = render(); });
   lastLine = render();
 }
 
@@ -338,7 +352,11 @@ $("#w-close").onclick = () => writer.close();
 const releaseFocus = el => { if (performance.now() - lastPointer < 1500) el.blur(); };
 
 const fontSel = $("#font-type");
-FONTS.forEach((f, i) => fontSel.append(new Option(f.name, i)));
+const groups = {};
+FONTS.forEach((f, i) => {
+  if (!groups[f.group]) { groups[f.group] = document.createElement("optgroup"); groups[f.group].label = f.group; fontSel.append(groups[f.group]); }
+  groups[f.group].append(new Option(f.name, i));
+});
 fontSel.onchange = () => { fontI = +fontSel.value; applyStyle(); releaseFocus(fontSel); };
 
 function pick(group, i) {
@@ -397,7 +415,7 @@ $("#tear").onclick = async e => {
   const W = land ? 1200 : 900, M = 90, textW = W - 2 * M;
   const k = W / (land ? 800 : 600);
   const fontPx = 22 * F.scale * k, LH = 34 * k;
-  await Promise.all([document.fonts.load(`${fontPx}px ${F.fam}`), document.fonts.load("84px Script"), document.fonts.load("26px Sans")]);
+  await Promise.all([document.fonts.load(`${fontPx}px ${F.fam}`, text), document.fonts.load("84px Script"), document.fonts.load("26px Sans")]);
 
   const c = el("canvas"); c.width = W; c.height = 10;
   let g = c.getContext("2d");
@@ -447,7 +465,11 @@ $("#tear").onclick = async e => {
   g.font = "26px Sans"; g.fillText("A MUSEUM OF", W / 2, 120);
   g.font = "84px Script"; g.fillText("Love Letters", W / 2, 215);
   g.textAlign = "left"; g.fillStyle = K.c; g.font = `${fontPx}px ${F.css}`;
-  lines.forEach((l, i) => g.fillText(l, M, top + i * LH));
+  const rtl = /[\u0590-\u08FF\uFB1D-\uFEFC]/;
+  lines.forEach((l, i) => {
+    if (rtl.test(l)) { g.direction = "rtl"; g.textAlign = "right"; g.fillText(l, W - M, top + i * LH); g.direction = "ltr"; g.textAlign = "left"; }
+    else g.fillText(l, M, top + i * LH);
+  });
   const date = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   g.font = "26px Sans"; g.fillStyle = "#8e3f4f"; g.fillText("Written in the Writing Room · " + date, M, H - 90);
   g.save(); g.translate(W - 190, H - 200); g.rotate(-0.2);
@@ -549,7 +571,9 @@ function renderWall() {
     b.classList.toggle("stack2", n === 2); b.classList.toggle("stack3", n >= 3);
   });
   restack();
-  Promise.all([...new Set(letters.map(l => lookup(FONTS, l.font).fam))].map(f => document.fonts.load(`20px ${f}`))).then(restack);
+  const need = {};
+  letters.forEach(l => { const f = lookup(FONTS, l.font).fam; need[f] = (need[f] || "") + l.text; });
+  Promise.all(Object.entries(need).map(([f, t]) => document.fonts.load(`20px ${f}`, t))).then(restack);
 }
 const hash = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 const rand = (id, n) => (hash(id + ":" + n) % 1000) / 1000;

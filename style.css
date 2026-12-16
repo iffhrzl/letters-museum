@@ -30,7 +30,7 @@ body>nav button:focus-visible,body>nav a:focus-visible{outline:3px solid var(--a
 /* ---------- A page: laid out on a fixed 600x800 (or 800x600) sheet, then scaled to fit, so a letter breaks into pages the same way everywhere ---------- */
 .pgwrap{position:relative;width:100%;aspect-ratio:3/4;--cw:488px;--ch:680px;--s:1;box-shadow:0 12px 26px var(--shadow);border:1px solid #0000001a}
 .pgwrap.landscape{aspect-ratio:4/3;--cw:688px;--ch:476px}
-.sheetpage{position:absolute;left:0;top:0;width:600px;height:800px;transform:scale(var(--s));transform-origin:0 0;overflow:hidden;text-align:left;background:url(paper.svg) 0 0/300px 300px,var(--paper-bg,var(--paper));background-blend-mode:multiply,normal;font-size:calc(22px*var(--fs,1));line-height:34px}
+.sheetpage{position:absolute;left:0;top:0;width:600px;height:800px;transform:scale(var(--s));transform-origin:0 0;overflow:hidden;text-align:start;background:url(paper.svg) 0 0/300px 300px,var(--paper-bg,var(--paper));background-blend-mode:multiply,normal;font-size:calc(22px*var(--fs,1));line-height:34px}
 .pgwrap.landscape .sheetpage{width:800px;height:600px}
 .sheetpage.lined{background:url(paper.svg) 0 0/300px 300px,linear-gradient(transparent 33px,var(--rule) 33px) 0 56px/100% 34px,var(--paper-bg,var(--paper));background-blend-mode:multiply,normal,normal}
 .flow{position:absolute;left:56px;top:56px;width:var(--cw);height:var(--ch);overflow:hidden}
