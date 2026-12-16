@@ -112,6 +112,7 @@ select:focus-visible,.swatch:focus-visible,.segbtn:focus-visible,.btn:focus-visi
 .btn:hover:not(:disabled){background:var(--hover)}
 .btn.main{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .btn.main:hover:not(:disabled){background:var(--accent);border-color:var(--accent)}
+.btn[hidden]{display:none}
 .btn:disabled{opacity:.4;cursor:default}
 #status{min-height:1.5em;margin:8px 16px 0;color:var(--accent)}
 
