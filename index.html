@@ -4,71 +4,72 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Museum of Love Letters</title>
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
-<nav aria-label="Rooms"><a href="#wall">The Wall</a><a href="#write">Write a letter</a></nav>
+<nav aria-label="Main"><button type="button" id="open-writer">Write a letter</button></nav>
 
-<section class="wall screen" id="wall">
+<main class="wall" id="wall">
   <div class="heading">
     <p class="numeral">The Wall</p>
     <h2>Letters from visitors</h2>
   </div>
   <div id="stage" aria-live="polite"></div>
-</section>
+</main>
 
-<section class="write screen" id="write">
-  <p class="numeral">The Writing Room</p>
-  <h2>Write a letter</h2>
+<footer>
+  <div class="credits">
+    <span>2026 A project by <a href="https://iffahrezali.framer.website" target="_blank" rel="noopener">Iffah Rezali</a></span>
+    <nav aria-label="Links">
+      <a href="https://github.com/iffhrzl" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://linkedin.com/in/iffahrezali" target="_blank" rel="noopener">LinkedIn</a>
+      <a href="https://behance.net/iffahrezali" target="_blank" rel="noopener">Behance</a>
+      <a href="mailto:iffahrezali841@gmail.com">Email</a>
+    </nav>
+  </div>
+</footer>
 
-  <div class="studio">
-    <div class="sheet-stage">
-      <div class="paper-wrap" id="paper-wrap">
-        <div class="paper" aria-hidden="true"><div class="sheet"></div></div>
+<dialog id="writer" class="full" aria-labelledby="w-title">
+  <button type="button" class="back" id="w-close">&larr; Back to the wall</button>
+  <div class="write">
+    <p class="numeral">The Writing Room</p>
+    <h2 id="w-title">Write a letter</h2>
+
+    <div class="studio">
+      <div class="sheet-stage" id="pages">
+        <div class="pagelist" id="pagelist"></div>
         <textarea id="input" aria-label="Your letter. Start typing." autocomplete="off" autocapitalize="sentences" autocorrect="off" spellcheck="false" rows="1"></textarea>
+      </div>
+
+      <div class="controls" role="group" aria-label="Page style">
+        <div class="ctl wide"><span id="orient-label">Page</span><div class="seg" id="orient" role="group" aria-labelledby="orient-label"></div></div>
+        <label class="ctl" for="paper-type"><span>Paper</span><select id="paper-type"></select></label>
+        <label class="ctl" for="font-type"><span>Font</span><select id="font-type"></select></label>
+        <div class="ctl wide"><span id="ink-label">Ink colour</span><div class="swatches" id="inks" role="group" aria-labelledby="ink-label"></div></div>
+        <div class="ctl wide"><span id="space-label">Paragraph spacing</span><div class="seg" id="spaces" role="group" aria-labelledby="space-label"></div></div>
       </div>
     </div>
 
-    <div class="controls" role="group" aria-label="Page style">
-      <div class="ctl wide"><span id="orient-label">Page</span><div class="seg" id="orient" role="group" aria-labelledby="orient-label"></div></div>
-      <label class="ctl" for="paper-type"><span>Paper</span><select id="paper-type"></select></label>
-      <label class="ctl" for="font-type"><span>Font</span><select id="font-type"></select></label>
-      <div class="ctl wide"><span id="ink-label">Ink colour</span><div class="swatches" id="inks" role="group" aria-labelledby="ink-label"></div></div>
-      <div class="ctl wide"><span id="space-label">Paragraph spacing</span><div class="seg" id="spaces" role="group" aria-labelledby="space-label"></div></div>
+    <div class="actions">
+      <button type="button" class="btn" id="begin">Give me a beginning</button>
+      <button type="button" class="btn" id="sound" aria-pressed="true">Sound: on</button>
+      <button type="button" class="btn main" id="tear">Tear off &amp; keep</button>
+      <button type="button" class="btn main" id="hang">Hang on the wall</button>
+      <button type="button" class="btn" id="clear">Clear</button>
     </div>
+    <p id="status" role="status"></p>
   </div>
+</dialog>
 
-  <div class="actions">
-    <button type="button" class="btn" id="begin">Give me a beginning</button>
-    <button type="button" class="btn" id="sound" aria-pressed="true">Sound: on</button>
-    <button type="button" class="btn main" id="tear">Tear off &amp; keep</button>
-    <button type="button" class="btn main" id="hang">Hang on the wall</button>
-    <button type="button" class="btn" id="clear">Clear</button>
+<dialog id="reader" class="full" aria-label="A letter">
+  <div class="rwrap">
+    <div class="rpages" id="r-pages"></div>
+    <p id="r-status" role="status"></p>
+    <button type="button" class="linkbtn" id="r-report">Report this letter</button>
   </div>
-  <p id="status" role="status"></p>
-
-  <footer>
-    <div class="credits">
-      <span>2026 A project by <a href="https://iffahrezali.framer.website" target="_blank" rel="noopener">Iffah Rezali</a></span>
-      <nav aria-label="Links">
-        <a href="https://github.com/iffhrzl" target="_blank" rel="noopener">GitHub</a>
-        <a href="https://linkedin.com/in/iffahrezali" target="_blank" rel="noopener">LinkedIn</a>
-        <a href="https://behance.net/iffahrezali" target="_blank" rel="noopener">Behance</a>
-        <a href="mailto:iffahrezali841@gmail.com">Email</a>
-      </nav>
-    </div>
-  </footer>
-</section>
+</dialog>
 
 <div id="toast" role="status" aria-live="polite"></div>
-
-<dialog id="reader" aria-labelledby="r-date">
-  <form method="dialog"><button class="close" aria-label="Close">&times;</button></form>
-  <p class="meta" id="r-date"></p>
-  <div class="page" id="r-page"></div>
-  <p id="r-status" role="status"></p>
-  <button type="button" class="linkbtn" id="r-report">Report this letter</button>
-</dialog>
 
 <dialog id="confirm" aria-labelledby="c-title">
   <h3 id="c-title">Hang your letter on the wall?</h3>
@@ -81,6 +82,6 @@
   </div>
 </dialog>
 
-<script src="script.js?v=7"></script>
+<script src="script.js?v=8"></script>
 </body>
 </html>

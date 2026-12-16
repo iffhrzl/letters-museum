@@ -1,6 +1,6 @@
 # The Museum of Love Letters
 
-A plain page you can write on, with typewriter sounds. Visitors pick the paper, font, ink colour and paragraph spacing, write a letter, and tear it off to keep as an image.
+A wall of visitors' letters, and a Writing Room overlay (opened from "Write a letter") with a plain page and typewriter sounds. Visitors pick the paper, font, ink colour and paragraph spacing, write a letter, and tear it off to keep as an image.
 
 Pages can be portrait or landscape, in Special Elite, Syne Mono, Space Mono, Caveat, Pinyon Script or Instrument Sans. Visitors can also hang a letter on a shared wall. Letters are stored anonymously in a Google Sheet through a small Google Apps Script (`apps-script/Code.gs`). Nothing is sent unless the visitor chooses "Hang on the wall" and confirms.
 
@@ -18,3 +18,6 @@ Pages can be portrait or landscape, in Special Elite, Syne Mono, Space Mono, Cav
 On GitHub: Settings → Pages → Deploy from a branch → `main`, `/ (root)`.
 
 Fonts: Instrument Sans, Pinyon Script, Special Elite, Syne Mono, Space Mono and Caveat (see `fonts/` for licences).
+
+## Pages
+A letter is laid out on a fixed 600x800 (portrait) or 800x600 (landscape) sheet and scaled to fit, so it breaks into the same pages in the editor, on the wall and in the reader. On the wall a letter shows its first page with the other pages stacked behind it; opening it shows every page, document-viewer style. Click anywhere or press Esc to close.
