@@ -10,7 +10,7 @@
  */
 
 var TAB = "letters";
-var MAX_LENGTH = 1000;        // characters in one letter
+var MAX_LENGTH = 49000;       // characters in one letter (a Google Sheets cell holds at most 50,000)
 var MAX_ROWS = 5000;          // stop accepting letters past this many rows
 var MAX_POSTS_PER_MINUTE = 10; // for the whole site, not per visitor
 var REPORTS_TO_HIDE = 3;      // a letter with this many reports leaves the wall

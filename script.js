@@ -86,7 +86,8 @@ function bell() {
 }
 
 /* ---------- The Writing Room ---------- */
-const MAX = 1000;
+// No limit on length, apart from the 50,000 characters a single Google Sheets cell can hold.
+const MAX = 49000;
 
 /* ---------- Pages: a letter drawn on fixed-size sheets, flowing onto more sheets when it is long ---------- */
 const lookup = (list, id) => list.find(x => x.id === id) || list[0];
@@ -115,11 +116,24 @@ function pageNode(l, k) {
   pg.style.fontFamily = f.css;
   pg.style.color = ink.c;
   const flow = el("div", "flow"), cols = el("div", "cols");
-  const paras = l.text.split("\n");
-  paras.forEach((t, i) => {
-    const d = el("div", "para" + (l.ghost ? " ghost" : ""), t);
-    if (l.caret && i === paras.length - 1) d.append(el("span", "caret"));
+  let off = 0;
+  l.text.split("\n").forEach(t => {
+    const d = el("div", "para" + (l.ghost ? " ghost" : ""));
+    d.dataset.len = t.length;
+    const c = l.caret >= 0 ? l.caret - off : -1, sel = l.sel;
+    const cuts = new Set([0, t.length]);
+    [c, sel && sel[0] - off, sel && sel[1] - off].forEach(x => { if (x > 0 && x < t.length) cuts.add(x); });
+    const pts = [...cuts].sort((a, b) => a - b);
+    for (let j = 0; j < pts.length - 1; j++) {
+      if (pts[j] === c) d.append(el("span", "caret"));
+      const piece = t.slice(pts[j], pts[j + 1]);
+      if (sel && off + pts[j] >= sel[0] && off + pts[j + 1] <= sel[1]) d.append(el("mark", "sel", piece));
+      else d.append(document.createTextNode(piece));
+    }
+    if (c === t.length) d.append(el("span", "caret"));
+    if (sel && !t.length && off > sel[0] && off < sel[1]) d.append(el("mark", "sel pad", "\u00a0"));
     cols.append(d);
+    off += t.length + 1;
   });
   flow.append(cols); pg.append(flow); wrap.append(pg);
   fitPages.observe(wrap);
@@ -144,7 +158,8 @@ const writer = $("#writer"), pagelist = $("#pagelist"), status = $("#status"), t
 let text = "", lastPointer = 0, lastLine = 0;
 let paperI = 0, fontI = 0, inkI = 0, gap = 0, orient = "portrait";
 
-const draft = () => ({ text: text || "Start typing…", ghost: !text, caret: !!text, paper: PAPERS[paperI].id, font: FONTS[fontI].id, ink: INKS[inkI].id, spacing: gap, orientation: orient });
+const head = () => ta.selectionDirection === "backward" ? ta.selectionStart : ta.selectionEnd;
+const draft = () => ({ text: text || "Start typing…", ghost: !text, caret: text ? head() : -1, sel: text && ta.selectionStart !== ta.selectionEnd ? [ta.selectionStart, ta.selectionEnd] : null, paper: PAPERS[paperI].id, font: FONTS[fontI].id, ink: INKS[inkI].id, spacing: gap, orientation: orient });
 
 // Where the cursor is, as a count of lines, so the bell can ring when a line wraps.
 function caretLine() {
@@ -155,7 +170,9 @@ function caretLine() {
   return Math.floor((r.left - cr.left) / sc / (cols.offsetWidth || 1) + 0.001) * 1000 + Math.round((r.top - cr.top) / sc / 34);
 }
 
+let shown = "";
 function render(follow) {
+  shown = `${text.length}:${ta.selectionStart}:${ta.selectionEnd}`;
   const n = fillPages(pagelist, draft(), true);
   $("#begin").disabled = text.length > 0;
   if (follow && n > 1) {
@@ -173,14 +190,16 @@ function applyStyle() {
 
 // The text lives in a hidden box, so phone keyboards, paste and physical keys all work.
 // The pages draw the text and the typewriter sounds play as it changes.
-function setText(v) {
+function setText(v, at) {
   const old = text;
-  if (v.length > MAX) { v = v.slice(0, MAX); bell(); status.textContent = "The page is full. Tear it off to keep it."; }
+  if (v.length > MAX) { v = v.slice(0, MAX); at = Math.min(at ?? MAX, MAX); bell(); status.textContent = "The page is full. Tear it off to keep it."; }
   else status.textContent = "";
-  const grew = v.length > old.length, enter = grew && v.endsWith("\n");
-  text = v; ta.value = v; ta.setSelectionRange(v.length, v.length);
-  if (v === old) return;
-  if (!grew) clack(false); else if (enter) ratchet(); else clack(v.endsWith(" "));
+  const pos = at ?? v.length;
+  const grew = v.length > old.length, enter = grew && v[pos - 1] === "\n";
+  text = v; if (ta.value !== v) ta.value = v;
+  ta.setSelectionRange(pos, pos);
+  if (v === old) { render(); return; }
+  if (!grew) clack(false); else if (enter) ratchet(); else clack(v[pos - 1] === " ");
   const line = render(true);
   // The bell rings when typing makes the line wrap, like reaching the margin.
   if (grew && !enter && line > lastLine) setTimeout(bell, 60);
@@ -188,13 +207,103 @@ function setText(v) {
 }
 ta.addEventListener("input", e => {
   if (e.isComposing) { text = ta.value; lastLine = render(true); return; }
-  setText(ta.value);
+  setText(ta.value, ta.selectionStart);
 });
-ta.addEventListener("compositionend", () => setText(ta.value));
-const toEnd = () => requestAnimationFrame(() => ta.setSelectionRange(text.length, text.length));
-ta.addEventListener("focus", toEnd);
+ta.addEventListener("compositionend", () => setText(ta.value, ta.selectionStart));
+
+/* Moving around the letter: click or tap a spot, drag to select, use the arrow keys, Home and End. */
+function indexAt(x, y) {
+  const pg = document.elementFromPoint(x, y)?.closest(".pgwrap");
+  if (!pg || !text) return null;
+  const fr = pg.querySelector(".flow").getBoundingClientRect();
+  x = Math.min(Math.max(x, fr.left + 2), fr.right - 2); y = Math.min(Math.max(y, fr.top + 2), fr.bottom - 2);
+  let n, o;
+  if (document.caretPositionFromPoint) { const p = document.caretPositionFromPoint(x, y); if (!p) return null; n = p.offsetNode; o = p.offset; }
+  else { const r = document.caretRangeFromPoint(x, y); if (!r) return null; n = r.startContainer; o = r.startOffset; }
+  const para = (n.nodeType === 3 ? n.parentNode : n).closest?.(".para");
+  if (!para) return null;
+  let k = 0;
+  const walker = document.createTreeWalker(para, NodeFilter.SHOW_TEXT);
+  if (n.nodeType === 3) {
+    for (let t = walker.nextNode(); t && t !== n; t = walker.nextNode()) if (!t.parentNode.classList.contains("pad")) k += t.length;
+    k += o;
+  } else {
+    const stop = n.childNodes[o];
+    for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+      if (stop && (stop === t || stop.contains(t) || (stop.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING))) break;
+      if (!t.parentNode.classList.contains("pad")) k += t.length;
+    }
+  }
+  k = Math.min(k, +para.dataset.len);
+  let before = 0;
+  for (const p of para.parentNode.children) { if (p === para) break; before += +p.dataset.len + 1; }
+  return before + k;
+}
+const select = (anchor, h) => {
+  ta.setSelectionRange(Math.min(anchor, h), Math.max(anchor, h), h < anchor ? "backward" : "forward");
+  render(true);
+};
+const anchorOf = () => ta.selectionStart === ta.selectionEnd ? ta.selectionStart : (ta.selectionDirection === "backward" ? ta.selectionEnd : ta.selectionStart);
+function caretBox() {
+  const cs = pagelist.querySelectorAll(".caret"), c = cs[Math.floor(caretLine() / 1000)] || cs[0];
+  if (!c) return null;
+  const cols = c.closest(".cols"), cr = cols.getBoundingClientRect(), r = c.getBoundingClientRect();
+  return { r, sc: cr.width / (cols.offsetWidth || 1) || 1, pg: c.closest(".pgwrap") };
+}
+function moveVertical(dir, extend) {
+  const b = caretBox(); if (!b) return;
+  const pages = [...pagelist.children], fr = b.pg.querySelector(".flow").getBoundingClientRect();
+  const x = b.r.left + 1, y = b.r.top + b.r.height / 2 + dir * 34 * b.sc;
+  let at;
+  if (y > fr.top && y < fr.bottom) at = indexAt(x, y);
+  else {
+    const next = pages[pages.indexOf(b.pg) + dir];
+    if (next) { const nr = next.querySelector(".flow").getBoundingClientRect(); at = indexAt(x, dir > 0 ? nr.top + 17 * b.sc : nr.bottom - 17 * b.sc); }
+  }
+  if (at == null) at = dir > 0 ? text.length : 0;
+  const a = anchorOf();
+  select(extend ? a : at, at);
+}
+function moveAlongLine(end, extend) {
+  const b = caretBox(); if (!b) return;
+  const fr = b.pg.querySelector(".flow").getBoundingClientRect();
+  let at = indexAt(end ? fr.right : fr.left, b.r.top + b.r.height / 2);
+  if (at == null) at = end ? text.length : 0;
+  select(extend ? anchorOf() : at, at);
+}
+const resync = () => requestAnimationFrame(() => { if (shown !== `${text.length}:${ta.selectionStart}:${ta.selectionEnd}`) render(true); });
 ta.addEventListener("keydown", e => {
-  if (/^(Arrow|Home|End|Page)/.test(e.key)) e.preventDefault();
+  const k = e.key, sh = e.shiftKey;
+  if (k === "ArrowUp" || k === "ArrowDown") { e.preventDefault(); moveVertical(k === "ArrowUp" ? -1 : 1, sh); }
+  else if (k === "Home" || k === "End") {
+    e.preventDefault();
+    if (e.ctrlKey || e.metaKey) select(sh ? anchorOf() : (k === "Home" ? 0 : text.length), k === "Home" ? 0 : text.length);
+    else moveAlongLine(k === "End", sh);
+  }
+  else if (k === "PageUp" || k === "PageDown") e.preventDefault();
+  else resync();
+});
+ta.addEventListener("keyup", resync);
+
+// Press on a spot to put the cursor there; drag (with a mouse) to select.
+let dragFrom = null;
+pagelist.addEventListener("pointerdown", e => {
+  if (e.button > 0 || !text) return;
+  const at = indexAt(e.clientX, e.clientY) ?? text.length;
+  dragFrom = e.pointerType === "mouse" ? at : null;
+  select(e.shiftKey ? anchorOf() : at, at);
+  if (dragFrom != null) pagelist.setPointerCapture(e.pointerId);
+});
+pagelist.addEventListener("pointermove", e => {
+  if (dragFrom == null) return;
+  const at = indexAt(e.clientX, e.clientY);
+  if (at != null) select(dragFrom, at);
+});
+pagelist.addEventListener("pointerup", e => {
+  dragFrom = null;
+  const a = ta.selectionStart, z = ta.selectionEnd, d = ta.selectionDirection;
+  ta.focus({ preventScroll: true });
+  ta.setSelectionRange(a, z, d);
 });
 $("#pages").addEventListener("click", () => ta.focus({ preventScroll: true }));
 document.addEventListener("pointerdown", () => { lastPointer = performance.now(); }, true);
@@ -208,7 +317,10 @@ document.addEventListener("keydown", e => {
   e.preventDefault();
   if (document.activeElement !== document.body) document.activeElement.blur();
   ta.focus({ preventScroll: true });
-  setText(e.key === "Backspace" ? text.slice(0, -1) : text + (e.key === "Enter" ? "\n" : e.key));
+  let a = ta.selectionStart, z = ta.selectionEnd;
+  if (e.key === "Backspace") { if (a === z) a = Math.max(0, a - 1); ta.setRangeText("", a, z, "end"); }
+  else ta.setRangeText(e.key === "Enter" ? "\n" : e.key, a, z, "end");
+  setText(ta.value, ta.selectionStart);
 });
 
 function openWriter() {
@@ -273,16 +385,7 @@ $("#sound").onclick = e => {
   releaseFocus(e.target);
 };
 
-let sure = null;
-$("#clear").onclick = e => {
-  if (text && !sure) {
-    e.target.textContent = "Tap again to clear";
-    sure = setTimeout(() => { sure = null; e.target.textContent = "Clear"; }, 3000);
-    return;
-  }
-  clearTimeout(sure); sure = null; e.target.textContent = "Clear";
-  setText(""); releaseFocus(e.target);
-};
+$("#clear").onclick = e => { setText(""); releaseFocus(e.target); };
 
 /* ---------- Tear off: draw the page onto a canvas and download it ---------- */
 $("#tear").onclick = async e => {
