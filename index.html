@@ -4,32 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Museum of Love Letters</title>
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
-<header class="entrance screen">
-  <p class="kicker">Iffah Rezali presents</p>
-  <h1><span class="the">The Museum of</span> Love Letters</h1>
-  <p class="est">Admission free &middot; Please speak softly</p>
-  <a class="ticket" href="#wall"><span>Admit One</span><strong>Enter the museum</strong></a>
-</header>
 <nav aria-label="Rooms"><a href="#wall">The Wall</a><a href="#write">Write a letter</a></nav>
 
 <section class="wall screen" id="wall">
   <div class="heading">
     <p class="numeral">The Wall</p>
     <h2>Letters from visitors</h2>
-    <p class="note">Hung anonymously by people who stopped by.</p>
   </div>
   <div id="stage" aria-live="polite"></div>
-  <p class="hint" id="wall-hint" hidden>Drag or swipe sideways · click a letter to read it</p>
-  <p id="wall-status" role="status"></p>
 </section>
 
 <section class="write screen" id="write">
   <p class="numeral">The Writing Room</p>
   <h2>Write a letter</h2>
-  <p class="note">Take a seat, write to someone, then tear the page off and keep it.</p>
 
   <div class="studio">
     <div class="machine">
@@ -56,7 +46,6 @@
   <p id="status" role="status"></p>
 
   <footer>
-    <p class="thanks">Thank you for visiting.</p>
     <div class="credits">
       <span>2026 A project by <a href="https://iffahrezali.framer.website" target="_blank" rel="noopener">Iffah Rezali</a></span>
       <nav aria-label="Links">
@@ -68,6 +57,8 @@
     </div>
   </footer>
 </section>
+
+<div id="toast" role="status" aria-live="polite"></div>
 
 <dialog id="reader" aria-labelledby="r-date">
   <form method="dialog"><button class="close" aria-label="Close">&times;</button></form>
@@ -88,6 +79,6 @@
   </div>
 </dialog>
 
-<script src="script.js?v=5"></script>
+<script src="script.js?v=6"></script>
 </body>
 </html>

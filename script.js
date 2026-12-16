@@ -304,12 +304,20 @@ $("#tear").onclick = async e => {
 };
 
 /* ---------- The Wall ---------- */
+let toastTimer = null;
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 4000);
+}
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
 const reportedIds = () => store.get("reported", []);
-const stage = $("#stage"), wallStatus = $("#wall-status"), wallHint = $("#wall-hint");
+const stage = $("#stage");
 const lookup = (list, id) => list.find(x => x.id === id) || list[0];
 let wallData = [], row = null, freshId = null;
 
@@ -347,7 +355,7 @@ function styleLike(node, l) {
 }
 
 function message(text, label, fn) {
-  row = null; wallHint.hidden = true;
+  row = null;
   const box = el("div", "msg");
   box.append(el("p", "", text));
   if (label) { const b = el("button", "btn main", label); b.type = "button"; b.onclick = fn; box.append(b); }
@@ -389,7 +397,6 @@ function renderWall() {
   });
   view.append(track);
   stage.replaceChildren(view);
-  wallHint.hidden = false;
   row = createRow(view, track, originals, letters);
 }
 
@@ -475,7 +482,7 @@ reportBtn.onclick = async () => {
     if (!data.ok) throw new Error(data.error);
     store.set("reported", [...reportedIds(), reading.id]);
     reader.close();
-    wallStatus.textContent = "Thank you. The letter has been reported and hidden for you.";
+    toast("Thank you. The letter has been reported and hidden for you.");
     renderWall();
   } catch (e) {
     reportBtn.disabled = false; reportBtn.textContent = "Report this letter";
