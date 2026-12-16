@@ -48,14 +48,6 @@ const SPACES = [
 const API = "https://script.google.com/macros/s/AKfycbzRxExfjxZmJ0DUNK0lLjXIyitRVxGuprOXEp4lhXzYIGLFDIjnH__hF6Rwuc3bBbw-/exec";
 const COOLDOWN_MS = 30000;
 
-const PROMPTS = [
-  "Dear you,",
-  "I never told you that",
-  "Thank you for",
-  "If I could write you one more line,",
-  "To the person I was last year,"
-];
-
 /* ---------- Sound (made in the browser, no audio files) ---------- */
 let audio = null, soundOn = true;
 function ctx() {
@@ -182,7 +174,6 @@ let shown = "";
 function render(follow) {
   shown = `${text.length}:${ta.selectionStart}:${ta.selectionEnd}`;
   const n = fillPages(pagelist, draft(), true);
-  $("#begin").disabled = text.length > 0;
   $("#clear").hidden = !text.length;
   ensureGlyphs();
   if (follow && n > 1) {
@@ -208,7 +199,7 @@ function applyStyle() {
 // The pages draw the text and the typewriter sounds play as it changes.
 function setText(v, at) {
   const old = text;
-  if (v.length > MAX) { v = v.slice(0, MAX); at = Math.min(at ?? MAX, MAX); bell(); status.textContent = "The page is full. Tear it off to keep it."; }
+  if (v.length > MAX) { v = v.slice(0, MAX); at = Math.min(at ?? MAX, MAX); bell(); status.textContent = "The page is full. Download it to keep it."; }
   else status.textContent = "";
   const pos = at ?? v.length;
   const grew = v.length > old.length, enter = grew && v[pos - 1] === "\n";
@@ -391,13 +382,6 @@ ORIENTS.forEach((o, i) => {
 });
 pick($("#papers"), 0); pick($("#inks"), 0); pick($("#spaces"), 0); pick($("#orient"), 0);
 
-let beginIndex = 0;
-$("#begin").onclick = e => {
-  let t = PROMPTS[beginIndex++ % PROMPTS.length];
-  if (/\w$/.test(t)) t += " ";
-  setText(t); releaseFocus(e.target);
-};
-
 $("#sound").onclick = e => {
   soundOn = !soundOn;
   e.currentTarget.querySelector("span").textContent = "Sound: " + (soundOn ? "on" : "off");
@@ -407,84 +391,89 @@ $("#sound").onclick = e => {
 
 $("#clear").onclick = e => { setText(""); releaseFocus(e.target); };
 
-/* ---------- Tear off: draw the page onto a canvas and download it ---------- */
+/* ---------- Download: draw the page onto a canvas and save it as an image ---------- */
 $("#tear").onclick = async e => {
   releaseFocus(e.target);
   if (!text.trim()) { status.textContent = "Write a few words first."; return; }
   const P = PAPERS[paperI], F = FONTS[fontI], K = INKS[inkI];
+  // Drawn exactly like a sheet on the page: 600x800 (or 800x600), 56px margins, 34px lines, scaled up 1.5 times.
   const land = orient === "landscape";
-  const W = land ? 1200 : 900, M = 90, textW = W - 2 * M;
-  const k = W / (land ? 800 : 600);
-  const fontPx = 22 * F.scale * k, LH = 34 * k;
-  await Promise.all([document.fonts.load(`${fontPx}px ${F.fam}`, text), document.fonts.load("84px Script"), document.fonts.load("26px Sans")]);
+  const SW = land ? 800 : 600, SH = land ? 600 : 800, k = 1.5;
+  const W = SW * k, H = SH * k, PAD = 56 * k, LH = 34 * k, textW = (SW - 112) * k, perPage = land ? 14 : 20;
+  const fontPx = 22 * F.scale * k, stampPx = 15 * F.scale * k;
+  const date = fmtDate(new Date().toISOString());
+  await document.fonts.load(`${fontPx}px ${F.fam}`, text + date + "0123456789");
 
-  const c = el("canvas"); c.width = W; c.height = 10;
-  let g = c.getContext("2d");
-  g.font = `${fontPx}px ${F.css}`;
-  // Break the text into lines that fit the page, adding the chosen space between paragraphs.
+  // Break the text into lines that fit, adding the chosen space between paragraphs.
+  const m = el("canvas").getContext("2d");
+  m.font = `${fontPx}px ${F.css}`;
   const lines = [];
   text.split("\n").forEach((para, pi, all) => {
     let line = "";
     for (let word of para.split(" ")) {
-      while (g.measureText(word).width > textW && word.length > 1) {
+      while (m.measureText(word).width > textW && word.length > 1) {
         let n = word.length;
-        while (n > 1 && g.measureText(word.slice(0, n)).width > textW) n--;
+        while (n > 1 && m.measureText(word.slice(0, n)).width > textW) n--;
         if (line) { lines.push(line); line = ""; }
         lines.push(word.slice(0, n)); word = word.slice(n);
       }
       const test = line ? line + " " + word : word;
-      if (line && g.measureText(test).width > textW) { lines.push(line); line = word; } else line = test;
+      if (line && m.measureText(test).width > textW) { lines.push(line); line = word; } else line = test;
     }
     lines.push(line);
     if (pi < all.length - 1) for (let i = 0; i < gap; i++) lines.push("");
   });
+  const pages = Math.max(1, Math.ceil(lines.length / perPage)), GAP = 36;
 
-  const top = 310, H = Math.max(land ? 900 : 1200, Math.round(top + lines.length * LH + 300));
-  c.height = H; g = c.getContext("2d");
-  if (P.edge) {
-    const grad = g.createRadialGradient(W / 2, H / 2, H * 0.2, W / 2, H / 2, H * 0.75);
-    grad.addColorStop(0, P.base); grad.addColorStop(1, P.edge);
-    g.fillStyle = grad;
-  } else g.fillStyle = P.base;
-  g.fillRect(0, 0, W, H);
-  // The same rough paper grain as on the page.
-  try {
-    const tex = new Image(); tex.src = "paper.svg"; await tex.decode();
-    g.save(); g.globalCompositeOperation = "multiply"; g.scale(k, k);
-    g.fillStyle = g.createPattern(tex, "repeat"); g.fillRect(0, 0, W / k, H / k); g.restore();
-  } catch (err) { /* the page still downloads without the grain */ }
-  if (P.rule) {
-    g.strokeStyle = P.rule; g.lineWidth = 2;
-    for (let i = -1; ; i++) {
-      const y = top + i * LH + LH * 0.3;
-      if (y > H - 170) break;
-      g.beginPath(); g.moveTo(M - 20, y); g.lineTo(W - M + 20, y); g.stroke();
-    }
-  }
-  g.strokeStyle = "#c9808a"; g.lineWidth = 3; g.strokeRect(36, 36, W - 72, H - 72);
-  g.textAlign = "center"; g.fillStyle = "#8e3f4f";
-  g.font = "26px Sans"; g.fillText("A MUSEUM OF", W / 2, 120);
-  g.font = "84px Script"; g.fillText("Love Letters", W / 2, 215);
-  g.textAlign = "left"; g.fillStyle = K.c; g.font = `${fontPx}px ${F.css}`;
+  const c = el("canvas"); c.width = W; c.height = H * pages + GAP * (pages - 1);
+  const g = c.getContext("2d");
+  let tex = null;
+  try { tex = new Image(); tex.src = "paper.svg"; await tex.decode(); } catch (err) { tex = null; }
   const rtl = /[\u0590-\u08FF\uFB1D-\uFEFC]/;
-  lines.forEach((l, i) => {
-    if (rtl.test(l)) { g.direction = "rtl"; g.textAlign = "right"; g.fillText(l, W - M, top + i * LH); g.direction = "ltr"; g.textAlign = "left"; }
-    else g.fillText(l, M, top + i * LH);
-  });
-  const date = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-  g.font = "26px Sans"; g.fillStyle = "#8e3f4f"; g.fillText("Written in the Writing Room · " + date, M, H - 90);
-  g.save(); g.translate(W - 190, H - 200); g.rotate(-0.2);
-  g.strokeStyle = "#9c4a58"; g.fillStyle = "#9c4a58"; g.lineWidth = 5;
-  g.beginPath(); g.arc(0, 0, 72, 0, 7); g.stroke();
-  g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 62, 0, 7); g.stroke();
-  g.textAlign = "center"; g.font = "20px Sans";
-  g.fillText("KEPT", 0, -14); g.fillText("WITH LOVE", 0, 12); g.fillText(String(new Date().getFullYear()), 0, 38);
-  g.restore();
+  const lineBox = px => { g.font = `${px}px ${F.css}`; const t = g.measureText("Hg"); return [t.fontBoundingBoxAscent, t.fontBoundingBoxDescent]; };
+  const [asc, desc] = lineBox(fontPx), [sAsc, sDesc] = lineBox(stampPx);
+  g.textBaseline = "alphabetic";
+
+  for (let p = 0; p < pages; p++) {
+    const oy = p * (H + GAP);
+    g.save(); g.beginPath(); g.rect(0, oy, W, H); g.clip();
+    // paper
+    if (P.edge) {
+      g.save(); g.translate(W / 2, oy + H / 2); g.scale(W / 2 * Math.SQRT2, H / 2 * Math.SQRT2);
+      const grad = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+      grad.addColorStop(0.5, P.base); grad.addColorStop(1, P.edge);
+      g.fillStyle = grad; g.fillRect(-2, -2, 4, 4); g.restore();
+    } else { g.fillStyle = P.base; g.fillRect(0, oy, W, H); }
+    if (P.rule) {
+      g.fillStyle = P.rule;
+      for (let i = -3; i * 34 < SH; i++) g.fillRect(0, oy + (56 + 34 * i + 33) * k, W, k);
+    }
+    if (tex) {
+      g.save(); g.globalCompositeOperation = "multiply"; g.translate(0, oy); g.scale(k, k);
+      g.fillStyle = g.createPattern(tex, "repeat"); g.fillRect(0, 0, SW, SH); g.restore();
+    }
+    // text
+    g.fillStyle = K.c; g.font = `${fontPx}px ${F.css}`;
+    const off = (LH - (asc + desc)) / 2 + asc;
+    lines.slice(p * perPage, (p + 1) * perPage).forEach((l, j) => {
+      const y = oy + PAD + j * LH + off;
+      if (rtl.test(l)) { g.direction = "rtl"; g.textAlign = "right"; g.fillText(l, W - PAD, y); g.direction = "ltr"; g.textAlign = "left"; }
+      else g.fillText(l, PAD, y);
+    });
+    // the date, bottom right of the last sheet
+    if (p === pages - 1) {
+      g.save(); g.globalAlpha = 0.9; g.font = `${stampPx}px ${F.css}`; g.textAlign = "right";
+      const bottom = oy + H - (land ? 32 : 28) * k;
+      g.fillText(date, W - PAD, bottom - stampPx + (stampPx - (sAsc + sDesc)) / 2 + sAsc);
+      g.restore();
+    }
+    g.restore();
+  }
   const a = el("a");
   a.href = c.toDataURL("image/png");
   a.download = "love-letter.png";
   a.click();
-  status.textContent = "Your letter has been torn off and saved.";
+  status.textContent = "Your letter has been downloaded.";
 };
 
 /* ---------- The Wall ---------- */
@@ -623,14 +612,14 @@ $("#hang").onclick = e => {
   releaseFocus(e.target);
   if (!text.trim()) { status.textContent = "Write a few words first."; return; }
   const wait = store.get("lastPost", 0) + COOLDOWN_MS - Date.now();
-  if (wait > 0) { status.textContent = `You've just hung a letter. Please wait ${Math.ceil(wait / 1000)} seconds.`; return; }
+  if (wait > 0) { status.textContent = `You've just published a letter. Please wait ${Math.ceil(wait / 1000)} seconds.`; return; }
   cStatus.textContent = "";
   confirmBox.showModal();
 };
 $("#c-cancel").onclick = () => confirmBox.close();
 $("#c-ok").onclick = async e => {
   const b = e.target;
-  b.disabled = true; b.textContent = "Hanging…"; cStatus.textContent = "";
+  b.disabled = true; b.textContent = "Publishing…"; cStatus.textContent = "";
   try {
     const data = await call({ action: "post", text: text.trim(), paper: PAPERS[paperI].id, font: FONTS[fontI].id, ink: INKS[inkI].id, spacing: gap, orientation: orient });
     if (!data.ok) throw new Error(data.error || "failed");
@@ -643,8 +632,8 @@ $("#c-ok").onclick = async e => {
     toast("Your letter is on the wall.");
   } catch (err) {
     cStatus.textContent = (err && err.message && err.message !== "failed" && !/fetch|Unexpected|abort/i.test(err.message))
-      ? err.message : "Couldn't hang it just now. Your letter is still on the page, so you can try again.";
-  } finally { b.disabled = false; b.textContent = "Hang it up"; }
+      ? err.message : "Couldn't publish it just now. Your letter is still on the page, so you can try again.";
+  } finally { b.disabled = false; b.textContent = "Publish"; }
 };
 
 loadWall();
