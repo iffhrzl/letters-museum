@@ -524,10 +524,10 @@ function renderWall() {
     b.setAttribute("role", "button"); b.tabIndex = 0;
     const when = fmtDate(l.created);
     b.setAttribute("aria-label", "Read a letter" + (when ? " from " + when : ""));
-    // Each letter is tilted and nudged a little, the same way every time, so the wall looks scattered.
-    b.style.setProperty("--r", ((rand(l.id, 1) - 0.5) * 10).toFixed(1) + "deg");
-    b.style.setProperty("--dx", ((rand(l.id, 2) - 0.5) * 36).toFixed(0) + "px");
-    b.style.setProperty("--dy", (rand(l.id, 3) * 36).toFixed(0) + "px");
+    // Each letter is tilted and nudged a little, the same way every time, so the wall looks hand-hung, but always inside its own cell so letters never overlap.
+    b.style.setProperty("--r", ((rand(l.id, 1) - 0.5) * 7).toFixed(1) + "deg");
+    b.style.setProperty("--dx", ((rand(l.id, 2) - 0.5) * 10).toFixed(0) + "px");
+    b.style.setProperty("--dy", (rand(l.id, 3) * 14).toFixed(0) + "px");
     b.style.setProperty("--stack", paperCss(lookup(PAPERS, l.paper)));
     b._letter = l;
     b.onclick = () => openReader(l);
