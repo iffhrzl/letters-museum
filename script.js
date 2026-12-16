@@ -87,46 +87,92 @@ function bell() {
 
 /* ---------- The Writing Room ---------- */
 const MAX = 1000;
-const paper = $(".paper"), wrap = $("#paper-wrap"), sheet = $(".sheet"), status = $("#status"), ta = $("#input");
-let text = "", active = false, lastHeight = 0, lastPointer = 0;
-let paperI = 0, fontI = 0, inkI = 0, gap = 0, orient = "portrait";
-const lineHeight = () => parseFloat(getComputedStyle(paper).getPropertyValue("--lh")) || 30;
-const visibleLines = () => Math.max(3, Math.floor((paper.clientHeight - 32) / lineHeight()));
 
-function render() {
-  sheet.replaceChildren();
-  if (!text) sheet.append(el("div", "para ghost", "Start typing…"));
-  else {
-    const paras = text.split("\n");
-    paras.forEach((p, i) => {
-      const d = el("div", "para", p);
-      if (i === paras.length - 1) d.append(el("span", "caret"));
-      sheet.append(d);
-    });
-  }
-  const h = sheet.offsetHeight, lh = lineHeight();
-  sheet.style.setProperty("--off", Math.max(0, Math.ceil((h - visibleLines() * lh) / lh - 0.01)));
+/* ---------- Pages: a letter drawn on fixed-size sheets, flowing onto more sheets when it is long ---------- */
+const lookup = (list, id) => list.find(x => x.id === id) || list[0];
+const paperCss = p => p.edge ? `radial-gradient(ellipse at 50% 50%, ${p.base} 50%, ${p.edge} 100%)` : p.base;
+const fmtDate = iso => {
+  const d = new Date(iso);
+  return isNaN(d) ? "" : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+};
+
+// Each page is scaled to the width it is shown at.
+const fitPages = new ResizeObserver(es => es.forEach(e => {
+  const t = e.target;
+  t.style.setProperty("--s", (t.clientWidth / (t.classList.contains("landscape") ? 800 : 600)).toFixed(4));
+}));
+
+// One sheet of the letter. Every sheet holds the whole text, but only shows its own page of it.
+function pageNode(l, k) {
+  const p = lookup(PAPERS, l.paper), f = lookup(FONTS, l.font), ink = lookup(INKS, l.ink);
+  const wrap = el("div", "pgwrap " + l.orientation);
+  const pg = el("div", "sheetpage" + (p.rule ? " lined" : ""));
+  pg.style.setProperty("--paper-bg", paperCss(p));
+  pg.style.setProperty("--rule", p.rule || "transparent");
+  pg.style.setProperty("--fs", f.scale);
+  pg.style.setProperty("--gap", l.spacing);
+  pg.style.setProperty("--k", k);
+  pg.style.fontFamily = f.css;
+  pg.style.color = ink.c;
+  const flow = el("div", "flow"), cols = el("div", "cols");
+  const paras = l.text.split("\n");
+  paras.forEach((t, i) => {
+    const d = el("div", "para" + (l.ghost ? " ghost" : ""), t);
+    if (l.caret && i === paras.length - 1) d.append(el("span", "caret"));
+    cols.append(d);
+  });
+  flow.append(cols); pg.append(flow); wrap.append(pg);
+  fitPages.observe(wrap);
+  return wrap;
+}
+// How many sheets the text needs (it has to be on screen to be measured).
+const pageCount = node => {
+  const f = node.querySelector(".flow");
+  return f && f.clientWidth ? Math.max(1, Math.ceil(f.scrollWidth / f.clientWidth - 0.02)) : 1;
+};
+function fillPages(container, l, all) {
+  const first = pageNode(l, 0);
+  container.replaceChildren(first);
+  const n = pageCount(first);
+  if (all) for (let k = 1; k < n; k++) container.append(pageNode(l, k));
+  return n;
+}
+const stamp = (node, date) => { if (node && date) node.querySelector(".sheetpage").append(el("span", "stamp", date)); };
+
+/* ---------- The Writing Room ---------- */
+const writer = $("#writer"), pagelist = $("#pagelist"), status = $("#status"), ta = $("#input");
+let text = "", lastPointer = 0, lastLine = 0;
+let paperI = 0, fontI = 0, inkI = 0, gap = 0, orient = "portrait";
+
+const draft = () => ({ text: text || "Start typing…", ghost: !text, caret: !!text, paper: PAPERS[paperI].id, font: FONTS[fontI].id, ink: INKS[inkI].id, spacing: gap, orientation: orient });
+
+// Where the cursor is, as a count of lines, so the bell can ring when a line wraps.
+function caretLine() {
+  const c = pagelist.querySelector(".caret");
+  if (!c) return 0;
+  const cols = c.closest(".cols"), cr = cols.getBoundingClientRect(), r = c.getBoundingClientRect();
+  const sc = cr.width / (cols.offsetWidth || 1) || 1;   // the page is drawn scaled
+  return Math.floor((r.left - cr.left) / sc / (cols.offsetWidth || 1) + 0.001) * 1000 + Math.round((r.top - cr.top) / sc / 34);
+}
+
+function render(follow) {
+  const n = fillPages(pagelist, draft(), true);
   $("#begin").disabled = text.length > 0;
-  return h;
+  if (follow && n > 1) {
+    const carets = pagelist.querySelectorAll(".caret");
+    const last = carets[Math.floor(caretLine() / 1000)];
+    if (last) last.scrollIntoView({ block: "nearest" });
+  }
+  return caretLine();
 }
 
 function applyStyle() {
-  const p = PAPERS[paperI], f = FONTS[fontI], k = INKS[inkI];
-  wrap.classList.toggle("landscape", orient === "landscape");
-  wrap.style.background = p.edge ? `radial-gradient(ellipse at 50% 50%, ${p.base} 50%, ${p.edge} 100%)` : p.base;
-  paper.style.setProperty("--rule", p.rule || "transparent");
-  paper.classList.toggle("lined", !!p.rule);
-  paper.style.fontFamily = f.css;
-  paper.style.setProperty("--fs", f.scale);
-  paper.style.color = k.c;
-  sheet.style.setProperty("--gap", gap);
-  document.fonts.load(`20px ${f.fam}`).then(() => { lastHeight = render(); });
-  lastHeight = render();
+  document.fonts.load(`20px ${FONTS[fontI].fam}`).then(() => { if (writer.open) lastLine = render(); });
+  lastLine = render();
 }
-new ResizeObserver(() => { lastHeight = render(); }).observe(wrap);
 
-// The text lives in a hidden box on top of the page, so phone keyboards, paste and
-// physical keys all work. The page below it draws the text and plays the typewriter sounds.
+// The text lives in a hidden box, so phone keyboards, paste and physical keys all work.
+// The pages draw the text and the typewriter sounds play as it changes.
 function setText(v) {
   const old = text;
   if (v.length > MAX) { v = v.slice(0, MAX); bell(); status.textContent = "The page is full. Tear it off to keep it."; }
@@ -135,36 +181,44 @@ function setText(v) {
   text = v; ta.value = v; ta.setSelectionRange(v.length, v.length);
   if (v === old) return;
   if (!grew) clack(false); else if (enter) ratchet(); else clack(v.endsWith(" "));
-  const h = render();
+  const line = render(true);
   // The bell rings when typing makes the line wrap, like reaching the margin.
-  if (grew && !enter && h > lastHeight) setTimeout(bell, 60);
-  lastHeight = h;
+  if (grew && !enter && line > lastLine) setTimeout(bell, 60);
+  lastLine = line;
 }
 ta.addEventListener("input", e => {
-  if (e.isComposing) { text = ta.value; lastHeight = render(); return; }
+  if (e.isComposing) { text = ta.value; lastLine = render(true); return; }
   setText(ta.value);
 });
 ta.addEventListener("compositionend", () => setText(ta.value));
 const toEnd = () => requestAnimationFrame(() => ta.setSelectionRange(text.length, text.length));
 ta.addEventListener("focus", toEnd);
-ta.addEventListener("pointerup", toEnd);
 ta.addEventListener("keydown", e => {
   if (/^(Arrow|Home|End|Page)/.test(e.key)) e.preventDefault();
 });
-
-new IntersectionObserver(([e]) => { active = e.isIntersecting; }, { threshold: 0.3 }).observe($("#write"));
+$("#pages").addEventListener("click", () => ta.focus({ preventScroll: true }));
 document.addEventListener("pointerdown", () => { lastPointer = performance.now(); }, true);
 
 // Typing anywhere in the Writing Room starts the letter, without clicking the page first.
 document.addEventListener("keydown", e => {
-  if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector("dialog[open]") || !active) return;
-  if (e.target === ta || e.target.closest("#write button, #write a, #write select, input, textarea")) return;
+  const open = document.querySelector("dialog[open]");
+  if (e.metaKey || e.ctrlKey || e.altKey || !writer.open || (open && open !== writer)) return;
+  if (e.target === ta || e.target.closest("#writer button, #writer a, #writer select, input, textarea")) return;
   if (e.key !== "Backspace" && e.key !== "Enter" && e.key.length !== 1) return;
   e.preventDefault();
   if (document.activeElement !== document.body) document.activeElement.blur();
   ta.focus({ preventScroll: true });
   setText(e.key === "Backspace" ? text.slice(0, -1) : text + (e.key === "Enter" ? "\n" : e.key));
 });
+
+function openWriter() {
+  writer.showModal();
+  writer.scrollTop = 0;
+  lastLine = render();
+  if (matchMedia("(hover: hover)").matches) ta.focus({ preventScroll: true });
+}
+$("#open-writer").onclick = openWriter;
+$("#w-close").onclick = () => writer.close();
 
 /* ---------- Controls ---------- */
 // After picking with a mouse or finger, give the keyboard back to the typewriter.
@@ -232,9 +286,8 @@ $("#tear").onclick = async e => {
   const P = PAPERS[paperI], F = FONTS[fontI], K = INKS[inkI];
   const land = orient === "landscape";
   const W = land ? 1200 : 900, M = 90, textW = W - 2 * M;
-  const scale = textW / (sheet.clientWidth || 376);
-  const fontPx = parseFloat(getComputedStyle(paper).fontSize) * scale;
-  const LH = lineHeight() * scale;
+  const k = W / (land ? 800 : 600);
+  const fontPx = 22 * F.scale * k, LH = 34 * k;
   await Promise.all([document.fonts.load(`${fontPx}px ${F.fam}`), document.fonts.load("84px Script"), document.fonts.load("26px Sans")]);
 
   const c = el("canvas"); c.width = W; c.height = 10;
@@ -311,7 +364,6 @@ const store = {
 };
 const reportedIds = () => store.get("reported", []);
 const stage = $("#stage");
-const lookup = (list, id) => list.find(x => x.id === id) || list[0];
 let wallData = [], freshId = null;
 
 async function call(payload) {
@@ -335,19 +387,6 @@ function tidy(l) {
     orientation: l.orientation === "landscape" ? "landscape" : "portrait"
   };
 }
-const fmtDate = iso => {
-  const d = new Date(iso);
-  return isNaN(d) ? "" : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-};
-const paperCss = p => p.edge ? `radial-gradient(ellipse at 50% 50%, ${p.base} 50%, ${p.edge} 100%)` : p.base;
-function styleLike(node, l) {
-  const p = lookup(PAPERS, l.paper), f = lookup(FONTS, l.font), k = lookup(INKS, l.ink);
-  node.style.background = paperCss(p);
-  node.style.fontFamily = f.css;
-  node.style.color = k.c;
-  node.style.setProperty("--fs", f.scale);
-}
-
 function message(text, label, fn) {
   const box = el("div", "msg");
   box.append(el("p", "", text));
@@ -370,28 +409,32 @@ async function loadWall() {
 function renderWall() {
   const gone = reportedIds();
   const letters = wallData.filter(l => !gone.includes(l.id));
-  if (!letters.length) return message("The wall is waiting for its first letter.", "Write one", () => $("#write").scrollIntoView({ behavior: "smooth" }));
+  if (!letters.length) return message("The wall is waiting for its first letter.", "Write one", openWriter);
   const scatter = el("div", "scatter");
   letters.forEach(l => {
-    const b = el("button", "exhibit " + l.orientation + (l.id === freshId ? " fresh" : ""));
-    b.type = "button";
+    const b = el("div", "exhibit " + l.orientation + (l.id === freshId ? " fresh" : ""));
+    b.setAttribute("role", "button"); b.tabIndex = 0;
     const when = fmtDate(l.created);
     b.setAttribute("aria-label", "Read a letter" + (when ? " from " + when : ""));
     // Each letter is tilted and nudged a little, the same way every time, so the wall looks scattered.
     b.style.setProperty("--r", ((rand(l.id, 1) - 0.5) * 10).toFixed(1) + "deg");
     b.style.setProperty("--dx", ((rand(l.id, 2) - 0.5) * 36).toFixed(0) + "px");
-    b.style.setProperty("--dy", (rand(l.id, 3) * 56).toFixed(0) + "px");
-    const frame = el("span", "frame"), art = el("span", "art letter-preview");
-    styleLike(art, l);
-    art.append(el("span", "snip", l.text));
-    frame.append(art);
-    const plaque = el("span", "plaque");
-    plaque.append(el("small", "", when || "A letter"));
-    b.append(frame, plaque);
+    b.style.setProperty("--dy", (rand(l.id, 3) * 36).toFixed(0) + "px");
+    b.style.setProperty("--stack", paperCss(lookup(PAPERS, l.paper)));
+    b._letter = l;
     b.onclick = () => openReader(l);
+    b.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openReader(l); } };
     scatter.append(b);
   });
   stage.replaceChildren(scatter);
+  // Each letter shows its first page. Pages are measured once they are on screen: a longer letter gets more pages stacked behind it.
+  scatter.querySelectorAll(".exhibit").forEach(b => { fillPages(b, b._letter, false); stamp(b.firstElementChild, fmtDate(b._letter.created)); });
+  const restack = () => scatter.querySelectorAll(".exhibit").forEach(b => {
+    const n = pageCount(b);
+    b.classList.toggle("stack2", n === 2); b.classList.toggle("stack3", n >= 3);
+  });
+  restack();
+  Promise.all([...new Set(letters.map(l => lookup(FONTS, l.font).fam))].map(f => document.fonts.load(`20px ${f}`))).then(restack);
 }
 const hash = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 const rand = (id, n) => (hash(id + ":" + n) % 1000) / 1000;
@@ -401,18 +444,18 @@ const reader = $("#reader"), reportBtn = $("#r-report");
 let reading = null, sureReport = null;
 function openReader(l) {
   reading = l;
-  $("#r-date").textContent = fmtDate(l.created) || "A letter";
-  const page = $("#r-page");
-  reader.classList.toggle("landscape", l.orientation === "landscape");
-  styleLike(page, l);
-  page.style.setProperty("--gap", l.spacing);
-  page.replaceChildren(...l.text.split("\n").map(t => el("div", "para", t)));
   $("#r-status").textContent = "";
   clearTimeout(sureReport); sureReport = null;
   reportBtn.textContent = "Report this letter"; reportBtn.disabled = false;
   reader.showModal();
+  reader.scrollTop = 0;
+  // Like a document viewer: every page of the letter, one after another.
+  const box = $("#r-pages");
+  fillPages(box, l, true);
+  stamp(box.lastElementChild, fmtDate(l.created));
 }
-reader.addEventListener("click", e => { if (e.target === reader) reader.close(); });
+// Click anywhere to go back (the report link is the only thing that stays put).
+reader.addEventListener("click", e => { if (!e.target.closest("#r-report")) reader.close(); });
 reportBtn.onclick = async () => {
   if (!sureReport) {
     reportBtn.textContent = "Tap again to report";
@@ -454,9 +497,10 @@ $("#c-ok").onclick = async e => {
     store.set("lastPost", Date.now());
     freshId = data.id;
     confirmBox.close();
-    status.textContent = "Your letter is on the wall.";
+    writer.close();
     await loadWall();
-    $("#wall").scrollIntoView({ behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    toast("Your letter is on the wall.");
   } catch (err) {
     cStatus.textContent = (err && err.message && err.message !== "failed" && !/fetch|Unexpected|abort/i.test(err.message))
       ? err.message : "Couldn't hang it just now. Your letter is still on the page, so you can try again.";
