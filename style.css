@@ -44,15 +44,16 @@ body>nav button:focus-visible,body>nav a:focus-visible{outline:3px solid var(--a
 #stage{align-self:stretch;min-height:120px}
 .msg{padding:40px 20px;display:flex;flex-direction:column;align-items:center;gap:14px;font-style:italic;color:var(--muted)}
 .msg p{margin:0}
-.scatter{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:52px 30px;width:min(1100px,100%);margin:0 auto;padding:34px 18px 80px}
-.exhibit{position:relative;flex:none;width:var(--w);cursor:pointer;outline:none;transform:translate(var(--dx,0),var(--dy,0)) rotate(var(--r,0deg));transition:transform .25s}
-.exhibit.portrait{--w:clamp(160px,44vw,240px)}
-.exhibit.landscape{--w:clamp(220px,66vw,340px)}
-.exhibit:hover,.exhibit:focus-visible{transform:translate(var(--dx,0),var(--dy,0)) rotate(0deg) scale(1.05);z-index:1}
+.scatter{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:72px 40px;width:min(1100px,100%);margin:0 auto;padding:34px 24px 80px}
+.exhibit{position:relative;justify-self:center;width:calc(100% - 28px);cursor:pointer;outline:none;transform:translate(var(--dx,0),var(--dy,0)) rotate(var(--r,0deg));transition:transform .25s}
+.exhibit.portrait{max-width:250px}
+.exhibit.landscape{max-width:340px}
+.exhibit:hover,.exhibit:focus-visible{transform:translate(var(--dx,0),var(--dy,0)) rotate(0deg) scale(1.04);z-index:1}
 .exhibit:focus-visible .pgwrap{outline:3px solid var(--accent);outline-offset:3px}
 .exhibit.stack2::before,.exhibit.stack3::before,.exhibit.stack3::after{content:"";position:absolute;inset:0;background:var(--stack,var(--paper));border:1px solid #0000001a;box-shadow:0 6px 14px var(--shadow);z-index:-1}
 .exhibit.stack2::before,.exhibit.stack3::before{transform:translate(9px,-8px) rotate(2.5deg)}
 .exhibit.stack3::after{transform:translate(-8px,-13px) rotate(-3deg)}
+@media(max-width:700px){.scatter{grid-template-columns:repeat(2,minmax(0,1fr));gap:54px 22px;padding:28px 14px 70px}.exhibit{width:calc(100% - 22px)}}
 .exhibit.fresh .pgwrap{animation:glow 1.4s ease 3}
 @keyframes glow{50%{box-shadow:0 0 0 6px #c9808a80,0 12px 26px #3a1c2640}}
 
