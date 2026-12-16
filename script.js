@@ -224,15 +224,20 @@ $("#w-close").onclick = () => writer.close();
 // After picking with a mouse or finger, give the keyboard back to the typewriter.
 const releaseFocus = el => { if (performance.now() - lastPointer < 1500) el.blur(); };
 
-const paperSel = $("#paper-type"), fontSel = $("#font-type");
-PAPERS.forEach((p, i) => paperSel.append(new Option(p.name, i)));
+const fontSel = $("#font-type");
 FONTS.forEach((f, i) => fontSel.append(new Option(f.name, i)));
-paperSel.onchange = () => { paperI = +paperSel.value; applyStyle(); releaseFocus(paperSel); };
 fontSel.onchange = () => { fontI = +fontSel.value; applyStyle(); releaseFocus(fontSel); };
 
 function pick(group, i) {
   [...group.children].forEach((b, j) => b.setAttribute("aria-pressed", i === j));
 }
+PAPERS.forEach((p, i) => {
+  const b = el("button", "swatch paper");
+  b.type = "button"; b.setAttribute("aria-label", p.name + " paper"); b.title = p.name;
+  b.style.background = p.rule ? `repeating-linear-gradient(to bottom, transparent 0 6px, ${p.rule} 6px 7px), ${p.base}` : paperCss(p);
+  b.onclick = () => { paperI = i; pick($("#papers"), i); applyStyle(); releaseFocus(b); };
+  $("#papers").append(b);
+});
 INKS.forEach((k, i) => {
   const b = el("button", "swatch");
   b.type = "button"; b.style.background = k.c; b.setAttribute("aria-label", k.name);
@@ -252,7 +257,7 @@ ORIENTS.forEach((o, i) => {
   b.onclick = () => { orient = o.id; pick($("#orient"), i); applyStyle(); releaseFocus(b); };
   $("#orient").append(b);
 });
-pick($("#inks"), 0); pick($("#spaces"), 0); pick($("#orient"), 0);
+pick($("#papers"), 0); pick($("#inks"), 0); pick($("#spaces"), 0); pick($("#orient"), 0);
 
 let beginIndex = 0;
 $("#begin").onclick = e => {
@@ -329,7 +334,7 @@ $("#tear").onclick = async e => {
   }
   g.strokeStyle = "#c9808a"; g.lineWidth = 3; g.strokeRect(36, 36, W - 72, H - 72);
   g.textAlign = "center"; g.fillStyle = "#8e3f4f";
-  g.font = "26px Sans"; g.fillText("THE MUSEUM OF", W / 2, 120);
+  g.font = "26px Sans"; g.fillText("A MUSEUM OF", W / 2, 120);
   g.font = "84px Script"; g.fillText("Love Letters", W / 2, 215);
   g.textAlign = "left"; g.fillStyle = K.c; g.font = `${fontPx}px ${F.css}`;
   lines.forEach((l, i) => g.fillText(l, M, top + i * LH));
