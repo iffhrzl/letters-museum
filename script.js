@@ -428,6 +428,12 @@ $("#tear").onclick = async e => {
     g.fillStyle = grad;
   } else g.fillStyle = P.base;
   g.fillRect(0, 0, W, H);
+  // The same rough paper grain as on the page.
+  try {
+    const tex = new Image(); tex.src = "paper.svg"; await tex.decode();
+    g.save(); g.globalCompositeOperation = "multiply"; g.scale(k, k);
+    g.fillStyle = g.createPattern(tex, "repeat"); g.fillRect(0, 0, W / k, H / k); g.restore();
+  } catch (err) { /* the page still downloads without the grain */ }
   if (P.rule) {
     g.strokeStyle = P.rule; g.lineWidth = 2;
     for (let i = -1; ; i++) {
