@@ -11,7 +11,10 @@
 <link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
-<nav aria-label="Main"><a href="about.html">About</a><button type="button" id="open-writer">Write a letter</button></nav>
+<nav aria-label="Main">
+  <a class="brand" href="index.html"><img src="favicon.svg" alt="" width="24" height="24"><span>A Museum of Love Letters</span></a>
+  <div class="links"><button type="button" id="open-writer">Write a letter</button><a href="about.html">About</a></div>
+</nav>
 
 <main class="wall" id="wall">
   <h1 class="sr-only">A Museum of Love Letters</h1>
@@ -36,7 +39,7 @@
 
 <dialog id="writer" class="full" aria-labelledby="w-title">
   <button type="button" class="back" id="w-close">&larr; Back to the wall</button>
-  <button type="button" class="back right" id="sound" aria-pressed="true">Sound: on</button>
+  <button type="button" class="back right" id="sound" aria-pressed="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="w" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg><span>Sound: on</span></button>
   <div class="write">
     <p class="numeral">The Writing Room</p>
     <h2 id="w-title">Write a letter</h2>

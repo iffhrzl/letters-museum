@@ -380,9 +380,9 @@ $("#begin").onclick = e => {
 
 $("#sound").onclick = e => {
   soundOn = !soundOn;
-  e.target.textContent = "Sound: " + (soundOn ? "on" : "off");
-  e.target.setAttribute("aria-pressed", soundOn);
-  releaseFocus(e.target);
+  e.currentTarget.querySelector("span").textContent = "Sound: " + (soundOn ? "on" : "off");
+  e.currentTarget.setAttribute("aria-pressed", soundOn);
+  releaseFocus(e.currentTarget);
 };
 
 $("#clear").onclick = e => { setText(""); releaseFocus(e.target); };
