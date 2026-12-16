@@ -21,6 +21,7 @@ const FONTS = [
   { id: "hand", group: "English", name: "Handwriting", fam: "Hand", css: "Hand, cursive", scale: 1.5 },
   { id: "script", group: "English", name: "Calligraphy", fam: "Script", css: "Script, cursive", scale: 1.65 },
   { id: "sans", group: "English", name: "Clean sans", fam: "Sans", css: "Sans, system-ui, sans-serif", scale: 0.95 },
+  { id: "pica", group: "English", name: "IM Fell Pica", fam: "Pica", css: 'Pica, Georgia, serif', scale: 1.1 },
   { id: "typerzh", group: "Mandarin 中文", name: "Typewriter 打字机 (English + 中文)", fam: 'Typer, "LXGW Marker Gothic"', css: 'Typer, "LXGW Marker Gothic", "Courier New", monospace', scale: 1 },
   { id: "marker", group: "Mandarin 中文", name: "Marker Gothic 马克哥特", fam: '"LXGW Marker Gothic"', css: '"LXGW Marker Gothic", sans-serif', scale: 1 },
   { id: "lubri", group: "Mandarin 中文", name: "Lubrifont 繁體", fam: '"WDXL Lubrifont TC"', css: '"WDXL Lubrifont TC", sans-serif', scale: 1.1 },

@@ -27,4 +27,4 @@ A letter is laid out on a fixed 600x800 (portrait) or 800x600 (landscape) sheet 
 
 ## Languages and fonts
 
-The Font menu is grouped by language: English, Mandarin 中文 (a typewriter that mixes English and Chinese, Marker Gothic, Lubrifont, Ma Shan Zheng) and Arabic (Playpen Sans Arabic, written right to left). The Mandarin and Arabic fonts live in `fonts/zh` and `fonts/ar`, cut into small pieces by `fonts-more.css`, so a browser only downloads the pieces for the characters a letter actually uses. After adding fonts, paste `apps-script/Code.gs` into Apps Script again and redeploy so the new font names are accepted.
+The Font menu is grouped by language: English (including IM Fell Pica), Mandarin 中文 (a typewriter that mixes English and Chinese, Marker Gothic, Lubrifont, Ma Shan Zheng) and Arabic (Playpen Sans Arabic, written right to left). The Mandarin and Arabic fonts live in `fonts/zh` and `fonts/ar`, cut into small pieces by `fonts-more.css`, so a browser only downloads the pieces for the characters a letter actually uses. After adding fonts, paste `apps-script/Code.gs` into Apps Script again and redeploy so the new font names are accepted.

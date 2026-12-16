@@ -18,7 +18,7 @@ var WALL_SIZE = 60;           // newest letters sent to the page
 var CACHE_SECONDS = 60;
 
 var PAPERS = ["cream", "white", "blush", "aged", "lined"];
-var FONTS = ["typer", "syne", "space", "hand", "script", "sans", "typerzh", "marker", "lubri", "mashan", "playpen", "cprime"];
+var FONTS = ["typer", "syne", "space", "hand", "script", "sans", "pica", "typerzh", "marker", "lubri", "mashan", "playpen", "cprime"];
 var INKS = ["ink", "rose", "blue", "sepia", "green"];
 var ORIENTATIONS = ["portrait", "landscape"];
 
