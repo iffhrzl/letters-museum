@@ -174,7 +174,7 @@ let shown = "";
 function render(follow) {
   shown = `${text.length}:${ta.selectionStart}:${ta.selectionEnd}`;
   const n = fillPages(pagelist, draft(), true);
-  $("#clear").hidden = !text.length;
+  $("#clear").hidden = $("#copy").hidden = !text.length;
   ensureGlyphs();
   if (follow && n > 1) {
     const carets = pagelist.querySelectorAll(".caret");
@@ -387,6 +387,48 @@ $("#sound").onclick = e => {
   e.currentTarget.querySelector("span").textContent = "Sound: " + (soundOn ? "on" : "off");
   e.currentTarget.setAttribute("aria-pressed", soundOn);
   releaseFocus(e.currentTarget);
+};
+
+/* ---------- Copy and paste ---------- */
+// Pasting works with the keyboard anywhere in the Writing Room, and with a Paste button for phones, where the hidden typing box can't show a paste menu.
+function insertText(str) {
+  str = String(str || "").replace(/\r\n?/g, "\n").replace(/\u00a0/g, " ");
+  if (!str) return;
+  const a = ta.selectionStart, z = ta.selectionEnd;
+  ta.setRangeText(str, a, z, "end");
+  setText(ta.value, ta.selectionStart);
+}
+document.addEventListener("paste", e => {
+  const open = document.querySelector("dialog[open]");
+  if (!writer.open || (open && open !== writer) || e.target === ta || e.target.closest("input, textarea, select")) return;
+  const t = e.clipboardData?.getData("text/plain");
+  if (!t) return;
+  e.preventDefault(); ta.focus({ preventScroll: true }); insertText(t);
+});
+const pasteBox = $("#pastebox");
+$("#paste").onclick = async e => {
+  releaseFocus(e.target);
+  try {
+    if (!navigator.clipboard?.readText) throw 0;
+    const t = await navigator.clipboard.readText();
+    if (!t) { status.textContent = "Nothing to paste yet. Copy some words first."; return; }
+    insertText(t); status.textContent = "";
+  } catch (err) {
+    // The browser won't hand over the clipboard, so offer a plain box the phone can paste into.
+    $("#p-input").value = ""; pasteBox.showModal(); $("#p-input").focus();
+  }
+};
+$("#p-cancel").onclick = () => pasteBox.close();
+$("#p-ok").onclick = () => { const t = $("#p-input").value; pasteBox.close(); if (t) { ta.focus({ preventScroll: true }); insertText(t); } };
+$("#copy").onclick = async e => {
+  releaseFocus(e.target);
+  const a = ta.selectionStart, z = ta.selectionEnd, part = a !== z ? text.slice(a, z) : text;
+  let ok = false;
+  try { await navigator.clipboard.writeText(part); ok = true; } catch (err) {
+    const t = el("textarea"); t.value = part; t.style.cssText = "position:fixed;opacity:0;left:0;top:0"; writer.append(t);
+    t.select(); try { ok = document.execCommand("copy"); } catch (e2) {} t.remove();
+  }
+  status.textContent = ok ? (a !== z ? "Copied the selected words." : "Copied your letter.") : "Couldn't copy just now.";
 };
 
 $("#clear").onclick = e => { setText(""); releaseFocus(e.target); };

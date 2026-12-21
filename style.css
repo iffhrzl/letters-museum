@@ -152,7 +152,10 @@ dialog:not(.full){width:min(560px,92vw);max-height:88svh;overflow:auto;backgroun
 dialog:not(.full)::backdrop{background:#000000b3}
 #confirm h3{font:400 1.7rem/1.25 Typer,"Courier New",monospace;margin:0 0 8px;color:var(--accent);text-align:center}
 #confirm p{margin:0 0 10px}
-#confirm .actions{margin:12px 0 0}
+#confirm .actions,#pastebox .actions{margin:12px 0 0}
+#pastebox h3{font:400 1.7rem/1.25 Typer,"Courier New",monospace;margin:0 0 8px;color:var(--accent);text-align:center}
+#pastebox p{margin:0 0 10px}
+#p-input{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:16px;color:var(--fg);background:transparent;border:1px solid var(--edge);padding:10px;resize:vertical}
 
 #toast{position:fixed;left:50%;bottom:24px;translate:-50% 20px;z-index:20;max-width:min(90vw,420px);padding:12px 22px;background:var(--fg);color:var(--bg);box-shadow:0 8px 24px var(--shadow);text-align:center;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,translate .25s,visibility 0s .25s}
 #toast.show{opacity:1;visibility:visible;translate:-50% 0;transition:opacity .25s,translate .25s}
