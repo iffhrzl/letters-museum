@@ -8,8 +8,8 @@
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>try{if(localStorage.getItem("theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
-<link rel="stylesheet" href="style.css?v=17">
-<link rel="stylesheet" href="fonts-more.css?v=17">
+<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="fonts-more.css?v=18">
 </head>
 <body>
 <nav aria-label="Main">
@@ -50,6 +50,8 @@
 
     <div class="bar">
       <div class="actions">
+        <button type="button" class="btn" id="paste"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM15 5.5h2.5V20h-11V5.5H9"/></svg><span>Paste</span></button>
+        <button type="button" class="btn" id="copy" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h10v11H9zM15 9V4H5v11h4"/></svg><span>Copy</span></button>
         <button type="button" class="btn" id="clear" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/></svg><span>Clear</span></button>
         <button type="button" class="btn" id="tear"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg><span>Download</span></button>
         <button type="button" class="btn main" id="hang">Publish</button>
@@ -81,6 +83,16 @@
   </div>
 </dialog>
 
+<dialog id="pastebox" aria-labelledby="p-title">
+  <h3 id="p-title">Paste your words</h3>
+  <p>Press and hold in the box below, choose Paste, then add it to your letter.</p>
+  <textarea id="p-input" rows="6" aria-label="Paste here" autocomplete="off" spellcheck="false"></textarea>
+  <div class="actions">
+    <button type="button" class="btn" id="p-cancel">Cancel</button>
+    <button type="button" class="btn main" id="p-ok">Add to letter</button>
+  </div>
+</dialog>
+
 <div id="toast" role="status" aria-live="polite"></div>
 
 <dialog id="confirm" aria-labelledby="c-title">
@@ -94,7 +106,7 @@
   </div>
 </dialog>
 
-<script src="theme.js?v=17"></script>
-<script src="script.js?v=17"></script>
+<script src="theme.js?v=18"></script>
+<script src="script.js?v=18"></script>
 </body>
 </html>
